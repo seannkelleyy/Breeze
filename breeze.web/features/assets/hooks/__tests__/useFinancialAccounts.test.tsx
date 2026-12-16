@@ -43,10 +43,9 @@ describe('financial account query hooks', () => {
     );
     const { wrapper, queryClient } = createWrapper();
 
-    const { result } = renderHook(
-      () => ({ assets: useAssets(), liabilities: useLiabilities() }),
-      { wrapper },
-    );
+    const { result } = renderHook(() => ({ assets: useAssets(), liabilities: useLiabilities() }), {
+      wrapper,
+    });
 
     await waitFor(() => {
       expect(result.current.assets.data).toEqual([{ id: 'a1' }]);
