@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { Loader2 } from 'lucide-react';
 
 import { useCurrentUser } from '@/lib/providers/CurrentUserProvider';
+import { AccountLoadError } from '@/components/common/auth/AccountLoadError';
 
 type RequireAuthProps = {
   children: ReactNode;
@@ -14,7 +15,7 @@ type RequireAuthProps = {
 // signed-in user is resolved; a signed-out visitor is sent to the homepage
 // (the sign-in screen) instead of rendering the page.
 export function RequireAuth({ children }: RequireAuthProps) {
-  const { isLoaded, isSignedIn, userId } = useCurrentUser();
+  const { isLoaded, isSignedIn, userId, accountError, retryAccountLoad } = useCurrentUser();
   const router = useRouter();
 
   const ready = isLoaded && isSignedIn && userId !== '';
@@ -24,6 +25,10 @@ export function RequireAuth({ children }: RequireAuthProps) {
       router.replace('/');
     }
   }, [isLoaded, isSignedIn, router]);
+
+  if (accountError && isSignedIn) {
+    return <AccountLoadError message={accountError} onRetry={retryAccountLoad} />;
+  }
 
   if (!ready) {
     return (

@@ -8,8 +8,9 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { PageHeader } from '@/components/common/PageHeader';
 import { Progress } from '@/components/ui/progress';
-import { SignUpButton } from '@clerk/clerk-react';
+import { SignUpButton } from '@clerk/react';
 import BreezeAuthButton from '@/components/common/auth/BreezeAuthButton';
+import { AccountLoadError } from '@/components/common/auth/AccountLoadError';
 import {
   LayoutDashboard,
   TrendingUp,
@@ -85,6 +86,8 @@ function DashboardContent() {
     monthlyExpenses,
     disclaimerAccepted,
     currencyCode,
+    accountError,
+    retryAccountLoad,
   } = useCurrentUser();
   const { openConnections } = useConnectionsDialog();
   const { data } = useDashboardSummary();
@@ -114,6 +117,10 @@ function DashboardContent() {
         </div>
       </section>
     );
+  }
+
+  if (accountError) {
+    return <AccountLoadError message={accountError} onRetry={retryAccountLoad} />;
   }
 
   const setupSteps = [

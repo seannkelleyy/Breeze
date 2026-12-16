@@ -1,5 +1,5 @@
 'use client';
-import { useUser, useClerk } from '@clerk/clerk-react';
+import { useUser, useClerk } from '@clerk/react';
 import { Moon, Sun, Settings, LogOut, PcCase, Link2 } from 'lucide-react';
 import {
   DropdownMenu,

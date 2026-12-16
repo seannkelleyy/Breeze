@@ -19,7 +19,7 @@
     "codegen": "graphql-codegen --config codegen.ts"
   },
   "dependencies": {
-    "@clerk/clerk-react": "^5.61.8",
+    "@clerk/react": "^6.22.2",
     "@hookform/resolvers": "^5.9.1",
     "@tanstack/react-query": "^5.104.1",
     "@tanstack/react-table": "^8.21.3",
@@ -63,6 +63,11 @@
     "tailwindcss": "^4.2.2",
     "typescript": "^5",
     "vitest": "^5.0.1"
+  },
+  "overrides": {
+    "graphql-config": {
+      "minimatch": "^11.0.13"
+    }
   },
   "packageManager": "npm"
 }

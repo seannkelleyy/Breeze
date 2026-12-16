@@ -4,6 +4,7 @@ import {
   Dispatch,
   type ReactNode,
   SetStateAction,
+  useCallback,
   useContext,
   useEffect,
   useRef,
@@ -19,7 +20,7 @@ import {
   PLANNER_DEFAULT_INFLATION_RATE,
   PLANNER_DEFAULT_SAFE_WITHDRAWAL_RATE,
 } from '@/features/planning/lib/constants';
-import { useUser } from '@clerk/clerk-react';
+import { useUser } from '@clerk/react';
 
 const CURRENT_USER_QUERY = graphql(`
   query CurrentUserPreferences {
@@ -79,6 +80,10 @@ interface CurrentUserContextValue {
   userId: string;
   isLoaded: boolean;
   isSignedIn: boolean;
+  /** Set when the signed-in user's account cannot be loaded or provisioned. */
+  accountError: string | null;
+  /** Clears the error and retries loading/provisioning the account. */
+  retryAccountLoad: () => void;
   currencyCode: string;
   setCurrencyCode: (nextCurrencyCode: string) => void;
   updateCurrencyCode: (nextCurrencyCode: string) => void;
@@ -150,8 +155,16 @@ export const CurrentUserProvider = ({ children }: CurrentUserProviderProps) => {
   const [setupCompleted, setSetupCompleted] = useState(false);
   const [disclaimerAccepted, setDisclaimerAccepted] = useState(false);
   const [resolvedUserId, setResolvedUserId] = useState<string>('');
+  const [accountError, setAccountError] = useState<string | null>(null);
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const providerKey = isSignedIn ? (user?.id ?? 'signed-in') : 'signed-out';
   const clerkIdentityId = user?.id ?? '';
+
+  const retryAccountLoad = useCallback(() => {
+    loadedPreferencesForUserRef.current = null;
+    setAccountError(null);
+    setLoadAttempt((attempt) => attempt + 1);
+  }, []);
 
   const persistPreferences = async (
     nextCurrencyCode: string,
@@ -357,6 +370,8 @@ export const CurrentUserProvider = ({ children }: CurrentUserProviderProps) => {
     let isCancelled = false;
 
     const loadPreferences = async () => {
+      setAccountError(null);
+
       try {
         const response = await request(CURRENT_USER_QUERY);
 
@@ -410,12 +425,16 @@ export const CurrentUserProvider = ({ children }: CurrentUserProviderProps) => {
           });
           if (createResp?.createUser?.id) setResolvedUserId(createResp.createUser.id);
         }
-      } catch {
+      } catch (error) {
         if (isCancelled) {
           return;
         }
 
-        loadedPreferencesForUserRef.current = null;
+        setAccountError(
+          error instanceof Error && error.message
+            ? error.message
+            : 'Unable to load your account. Please try again.',
+        );
         setResolvedUserId('');
         setCurrencyCode('USD');
         setReturnDisplayMode(PLANNER_DEFAULT_RETURN_DISPLAY_MODE);
@@ -443,6 +462,7 @@ export const CurrentUserProvider = ({ children }: CurrentUserProviderProps) => {
     inflationRate,
     isLoaded,
     isSignedIn,
+    loadAttempt,
     maxTaxBracketId,
     payoffStrategy,
     request,
@@ -457,6 +477,8 @@ export const CurrentUserProvider = ({ children }: CurrentUserProviderProps) => {
     userId: resolvedUserId,
     isLoaded,
     isSignedIn: Boolean(isSignedIn),
+    accountError,
+    retryAccountLoad,
     currencyCode,
     setCurrencyCode: hydrateCurrencyCode,
     updateCurrencyCode,

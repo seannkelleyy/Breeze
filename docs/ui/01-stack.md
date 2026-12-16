@@ -8,7 +8,7 @@
 | UI components   | shadcn/ui + Radix + Tailwind v4 | Owned in repo, not node_modules                                |
 | Data fetching   | TanStack React Query v5         | Stable cache keys, mutations, invalidation                     |
 | HTTP client     | Axios                           | Direct HTTP calls to GraphQL endpoint                          |
-| Auth            | Clerk (`@clerk/clerk-react`)    | Client-side SPA auth, CurrentUserProvider                      |
+| Auth            | Clerk (`@clerk/react`)          | Client-side SPA auth, CurrentUserProvider                      |
 | Forms           | React Hook Form + Zod           | Pairs with shadcn form components                              |
 | Charts          | Recharts                        | Works with Tailwind, included in shadcn chart                  |
 | Memoization     | React Compiler (build-time)     | Auto-memoizes components/hooks; manual memos only for identity |
@@ -93,7 +93,7 @@ features/
 
 ### Auth Flow (Clerk, client-side)
 
-Auth is handled via Clerk's client-side React SDK (`@clerk/clerk-react`). The app is a pure static SPA: there is no Next.js middleware (`proxy.ts`) and no `force-dynamic` — auth state lives entirely in the browser.
+Auth is handled via Clerk's client-side React SDK (`@clerk/react`, v6). The app is a pure static SPA: there is no Next.js middleware (`proxy.ts`) and no `force-dynamic` — auth state lives entirely in the browser. Conditionally render auth UI with `<Show when="signed-in">` / `<Show when="signed-out">` (v6 removed `SignedIn`/`SignedOut`).
 
 The authenticated user is available via the `CurrentUserProvider` context wrapper:
 
@@ -105,7 +105,9 @@ const { user, userId } = useCurrentUser(); // access anywhere in tree
 Pages that read or write user data wrap their content in the `RequireAuth` guard
 (`components/common/auth/RequireAuth.tsx`). While the signed-in user resolves it
 shows a spinner; if Clerk confirms the visitor is signed out it redirects to the
-homepage (the sign-in screen) and the children never mount. Public calculator
+homepage (the sign-in screen) and the children never mount. If the user's account
+cannot be loaded or provisioned, `CurrentUserProvider` sets `accountError` and the
+guard renders `AccountLoadError` with a retry action instead of spinning forever. Public calculator
 pages (`/mortgage`, `/retirement-ladder`, `/tax-planning`) skip the guard. The
 nav mirrors this: routes opt into signed-out visibility with `isPublic` in
 `navConfig.ts`, and both navs filter through `visibleNavItems`/`visibleNavGroups`.

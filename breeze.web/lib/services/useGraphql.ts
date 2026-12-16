@@ -1,6 +1,6 @@
 'use client';
 import { useMemo } from 'react';
-import { useAuth } from '@clerk/clerk-react';
+import { useAuth } from '@clerk/react';
 import { print } from 'graphql';
 import axios from 'axios';
 import type { TypedDocumentNode } from '@graphql-typed-document-node/core';

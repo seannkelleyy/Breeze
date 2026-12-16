@@ -1,17 +1,17 @@
 import { Button } from '@/components/ui/button';
-import { SignedIn, SignedOut, SignInButton, UserButton } from '@clerk/clerk-react';
+import { Show, SignInButton, UserButton } from '@clerk/react';
 
 const BreezeAuthButton = () => {
   return (
     <>
-      <SignedOut>
+      <Show when="signed-out">
         <SignInButton>
           <Button>Sign In</Button>
         </SignInButton>
-      </SignedOut>
-      <SignedIn>
+      </Show>
+      <Show when="signed-in">
         <UserButton />
-      </SignedIn>
+      </Show>
     </>
   );
 };
