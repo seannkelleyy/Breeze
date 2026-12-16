@@ -13,14 +13,15 @@
 ## Plaid
 
 - `PLAID_ENV` is `sandbox`; production requires Plaid approval → set `production` + production credentials. Link flow, account sync, and the hourly transaction river worker all use the same client.
+- Set `ENCRYPTION_KEY` (base64-encoded 32-byte key, generate with `openssl rand -base64 32`) on both the API and River services. Plaid access tokens are encrypted at rest with AES-256-GCM (`enc:v1:` format). Existing plaintext rows are rejected at sync time until `go run ./cmd/encrypt-plaid-tokens` runs (included in the pre-deploy command, idempotent). Rotating the key requires re-encrypting existing rows first — there is no automatic key-rotation tool yet.
 
 ## Logging
 
-- `slog` default handler is text; for Render log drains swap to `slog.NewJSONHandler` in the logger middleware + main. Access-log and panic-recovery middleware are already mounted.
+- The API sets the global `slog` default to a JSON handler in production and text otherwise (`cmd/api/main.go`). Access-log and panic-recovery middleware are already mounted; `LoggerMiddleware` (request-scoped logger context) is not currently mounted.
 
 ## Database
 
-- Render Pre-Deploy Command: `make migrate-deploy && go run ./cmd/seed` (Atlas migrations, then idempotent reference data). Set `DATABASE_URL` to the service database URL. Backups: enable Render PITR.
+- Render Pre-Deploy Command: `make migrate-deploy && go run ./cmd/seed && go run ./cmd/encrypt-plaid-tokens` (Atlas migrations, idempotent reference data, idempotent Plaid token encryption backfill). Set `DATABASE_URL` to the service database URL. Backups: enable Render PITR.
 
 ## Security
 

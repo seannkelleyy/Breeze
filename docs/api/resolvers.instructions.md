@@ -25,19 +25,17 @@ func (r *mutationResolver) AddExpense(
         return nil, r.mapErr(ctx, err)
     }
 
-    expense, err := r.ExpenseService.CreateExpense(ctx,
-        service.CreateExpenseInput{
-            UserID:      userID,
-            BudgetID:    uuid.MustParse(input.BudgetID),
-            Amount:      decimal.RequireFromString(input.Amount),
-            Description: input.Description,
-            Date:        input.Date,
-            Splits:      mapSplitInputs(input.Splits),
-        })
+    svcInput, err := createExpenseInputFromModel(&input)
     if err != nil {
         return nil, r.mapErr(ctx, err)
     }
-    return mapExpense(expense), nil
+    svcInput.UserID = userID
+
+    expense, err := r.ExpenseService.Create(ctx, &svcInput)
+    if err != nil {
+        return nil, r.mapErr(ctx, err)
+    }
+    return mapExpenseToModel(expense), nil
 }
 ```
 
@@ -70,34 +68,17 @@ func (r *queryResolver) Assets(ctx context.Context, _ string) ([]*model.Asset, e
 
 ## Error Mapping
 
-Map domain errors to GraphQL errors in a central helper in the `graph` package:
+Map domain errors to GraphQL errors with the central `r.mapErr(ctx, err)` helper in `graph/resolver.go`:
 
 ```go
-func mapServiceError(err error) error {
-    switch {
-    case errors.Is(err, service.ErrNotFound):
-        return &gqlerror.Error{
-            Message:    err.Error(),
-            Extensions: map[string]any{"code": "NOT_FOUND"},
-        }
-    case errors.Is(err, service.ErrUnauthorized):
-        return &gqlerror.Error{
-            Message:    err.Error(),
-            Extensions: map[string]any{"code": "UNAUTHORIZED"},
-        }
-    case errors.Is(err, service.ErrSplitMismatch):
-        return &gqlerror.Error{
-            Message:    err.Error(),
-            Extensions: map[string]any{"code": "VALIDATION_ERROR"},
-        }
-    default:
-        // Log unexpected errors — never expose internals to client
-        logger := middleware.LoggerFromCtx(ctx)
-        logger.Error("unexpected error", "err", err)
-        return errors.New("internal server error")
-    }
+func (r *Resolver) mapErr(ctx context.Context, err error) error {
+    // Maps ErrNotFound -> NOT_FOUND, ErrUnauthorized -> UNAUTHORIZED,
+    // and validation sentinels -> VALIDATION_ERROR; returns "<CODE> <message>".
+    // Unexpected errors are logged and masked as "<INTERNAL_ERROR> internal server error".
 }
 ```
+
+Resolvers call `r.mapErr(ctx, err)` for both service errors and `resolveUserIDFromCtx` errors. Never expose raw DB errors to the client.
 
 ## GraphQL Schema Conventions
 

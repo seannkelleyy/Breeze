@@ -47,6 +47,7 @@ This is a **personal finance planner** monorepo with a Go API and Next.js web ap
 - **Never use float64 for money** — always `govalues/decimal` (API) or string (web).
 - **Never generate UUIDs in Go** — let Postgres `gen_random_uuid()` handle it.
 - **Never call `os.Getenv` in business logic** — use `internal/config/config.go`.
+- **Encrypt sensitive credentials at rest** — use `internal/encryption` (AES-256-GCM, `ENCRYPTION_KEY`); never store or log Plaid access tokens in plaintext.
 - **Never import Clerk SDK outside `internal/middleware/auth.go`.**
 - **Avoid GraphQL N+1 queries.** Prefer batched sqlc queries or aggregates; add a request-scoped DataLoader only when a resolver has a real N+1 use case.
 - **Always update `last_value_updated_at`** when changing `Asset.current_value`.

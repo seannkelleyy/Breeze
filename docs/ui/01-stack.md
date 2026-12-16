@@ -108,9 +108,10 @@ shows a spinner; if Clerk confirms the visitor is signed out it redirects to the
 homepage (the sign-in screen) and the children never mount. If the user's account
 cannot be loaded or provisioned, `CurrentUserProvider` sets `accountError` and the
 guard renders `AccountLoadError` with a retry action instead of spinning forever. Public calculator
-pages (`/mortgage`, `/retirement-ladder`, `/tax-planning`) skip the guard. The
-nav mirrors this: routes opt into signed-out visibility with `isPublic` in
-`navConfig.ts`, and both navs filter through `visibleNavItems`/`visibleNavGroups`.
+pages (`/mortgage`, `/retirement-ladder`, `/tax-planning`) skip the guard (the
+dashboard at `/` also renders a signed-out hero). The nav mirrors this with
+`isPublic` in `navConfig.ts` (currently Dashboard and Mortgage), and both navs
+filter through `visibleNavItems`/`visibleNavGroups`.
 
 ```tsx
 <RequireAuth>
@@ -265,9 +266,20 @@ return useMutation({
 ```
 breeze.web/
 ├── app/                    # Next.js routes and route composition
+│   ├── accounts/           # Accounts route
 │   ├── budget/             # Budget route and layout
+│   ├── debts/              # Debt payoff route
+│   ├── expenses/           # Expenses route
 │   ├── future/             # /future route entry point
+│   ├── goals/              # Goals route
+│   ├── mortgage/           # Mortgage calculator route
+│   ├── people/             # People route
+│   ├── retirement-income/  # Retirement income route
+│   ├── retirement-ladder/  # Retirement ladder route
+│   ├── tax-planning/       # Tax planning route
+│   ├── taxes/              # Taxes route
 │   ├── layout.tsx          # Root layout with Clerk + CurrentUserProvider
+│   ├── providers.tsx       # Client provider tree
 │   └── page.tsx            # Dashboard
 ├── features/               # Reusable domain features, independent of route ownership
 │   ├── expenses/           # Expense/transaction documents, hooks, and UI
@@ -290,7 +302,10 @@ breeze.web/
 │   ├── calc/               # Pure, framework-free financial calculations
 │   ├── gql/                # Generated GraphQL documents and types (never edit by hand)
 │   ├── hooks/              # Shared hooks
-│   └── services/           # Shared GraphQL transport (useGraphql)
+│   ├── providers/          # CurrentUserProvider, planner/budget providers
+│   ├── services/           # Shared GraphQL transport (useGraphql)
+│   ├── queryClient.ts      # Shared TanStack Query client
+│   └── utils.ts            # Shared UI utilities (cn, etc.)
 └── package.json
 ```
 

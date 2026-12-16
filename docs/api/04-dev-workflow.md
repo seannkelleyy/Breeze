@@ -34,8 +34,9 @@ This runs the `dev` target which:
 4. Loads `.env` and runs the API server (`go run ./cmd/api/...`)
 
 `make dev`, `make run`, and `make river` load `.env` explicitly, so they work
-without direnv. If `CLERK_SECRET_KEY` is unset the API exits immediately at
-startup (this is intentional in every environment, including local).
+without direnv. If `CLERK_SECRET_KEY` or `ENCRYPTION_KEY` is unset or invalid
+the API exits immediately at startup (this is intentional in every environment,
+including local).
 
 ---
 
@@ -56,6 +57,7 @@ Authoritative source: the `Makefile` itself. Key targets:
 | `make seed`                                    | Apply `db/seed/seed.sql` via psql                                     |
 | `make seed-deploy`                             | Apply seed data on deploy hosts (`go run ./cmd/seed`)                 |
 | `make run` / `make river` / `make build`       | Run API / run River worker / build binary (run/river load `.env`)     |
+| `make encrypt-plaid-tokens`                     | Encrypt any legacy plaintext Plaid tokens in place (idempotent)       |
 | `make lint` / `make fmt`                       | golangci-lint / gofmt                                                 |
 | `make check`                                   | Runs fmt + tidy + gen (may modify files), then vet, lint, test, build |
 | `make tidy` / `make gen-tidy`                  | go mod tidy / codegen + tidy                                          |
@@ -72,7 +74,7 @@ Authoritative source: the `Makefile` itself. Key targets:
 | `sqlc.yaml`                | sqlc — reads schema from `./db/migrations`, generates to `internal/db/sqlc/`                                                                                                                                                                                                                                               |
 | `gqlgen.yml`               | gqlgen — maps GraphQL schema to resolver stubs and generated models                                                                                                                                                                                                                                                        |
 | `compose.yaml` (repo root) | Local dev Postgres only — never used in production                                                                                                                                                                                                                                                                         |
-| `.env`                     | Set `ENV=local`, `DATABASE_URL`, and `CLERK_SECRET_KEY` (a Clerk development-instance secret key is required even locally). Optional `TRUSTED_PROXY_CIDRS` is a comma-separated list of trusted proxy CIDRs; `API_RATE_LIMIT_RPS` and `API_RATE_LIMIT_BURST` configure the non-local `/query` limit (defaults: 30 and 60). |
+| `.env`                     | Set `ENV=local`, `DATABASE_URL`, `CLERK_SECRET_KEY` (a Clerk development-instance secret key is required even locally), and `ENCRYPTION_KEY` (base64-encoded 32-byte key; generate with `openssl rand -base64 32`). Plaid uses `PLAID_CLIENT_ID`, `PLAID_SECRET`, and `PLAID_ENV`. Optional: `ALLOWED_ORIGIN` (defaults to `http://localhost:3000`), `SENTRY_DSN`, `TRUSTED_PROXY_CIDRS` (comma-separated trusted proxy CIDRs), and `API_RATE_LIMIT_RPS` / `API_RATE_LIMIT_BURST` for the non-local `/query` limit (defaults: 30 and 60). |
 | `atlas.hcl`                | Atlas environment config                                                                                                                                                                                                                                                                                                   |
 
 ---

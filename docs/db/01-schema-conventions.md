@@ -40,9 +40,7 @@ enum "liability_type"           { values = ["MORTGAGE", "CREDIT_CARD", "STUDENT_
 enum "recurrence_interval"      { values = ["NONE", "WEEKLY", "BIWEEKLY", "MONTHLY", "QUARTERLY", "YEARLY"] }
 enum "income_source_type"       { values = ["MANUAL", "RECURRING_TEMPLATE"] }
 enum "expense_source_type"      { values = ["MANUAL", "RECURRING_TEMPLATE"] }
-enum "retirement_account_owner" { values = ["SELF", "SPOUSE"] }
 enum "retirement_account_type"  { values = ["ACCOUNT_401K", "ACCOUNT_403B", "ACCOUNT_457", "ROTH_IRA", "TRADITIONAL_IRA", "HSA", "OTHER"] }
-enum "retirement_tax_treatment" { values = ["PRE_TAX", "ROTH", "TAX_DEFERRED", "TAXABLE", "OTHER"] }
 ```
 
 Asset types with numeric prefixes use underscore: `_401K`, `_403B`, `_457` (PostgreSQL enums can't start with digits).

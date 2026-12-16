@@ -54,16 +54,14 @@ export function usePlannerAccounts() {
   const { data: assets, isLoading: assetsLoading } = useAssets();
   const { data: liabilities, isLoading: liabilitiesLoading } = useLiabilities();
 
-  const plannerAccounts = useMemo(() => {
-    // merge assets + liabilities into PlannerAccount[]
-    return [...mapAssets(assets), ...mapLiabilities(liabilities)];
-  }, [assets, liabilities]);
+  // The React Compiler memoizes derived values at build time — no useMemo needed.
+  const plannerAccounts = [...mapAssets(assets), ...mapLiabilities(liabilities)];
 
-  const options = useMemo(() => ({
+  const options = {
     accountTypeOptions: ACCOUNT_TYPE_OPTIONS,
     accountOwnerOptions: ACCOUNT_OWNER_OPTIONS,
     // ...
-  }), []);
+  };
 
   return {
     data: { plannerAccounts, /* ... */ },
@@ -98,7 +96,7 @@ features/planning/hooks/
 
 - **Query keys** use a stable domain-first hierarchy; user-owned data includes `userId` before resource IDs or filters.
 - **Domain hooks** return a consistent shape: `{ data, options, typeGuards, helpers, actions }`.
-- **Options** are pre-computed `useMemo` arrays — never recomputed per render.
-- **Type guards** are stable function references — never recreated per render.
+- **Memoization** is handled by the React Compiler at build time; define derived values/functions inline rather than adding `useMemo`/`useCallback`. Keep an explicit memo only when identity is required (context provider `value`, effect dependency callbacks, third-party hook inputs that compare by reference). See `docs/ui/01-stack.md#memoization--react-compiler`.
+- **Type guards** can be plain inline functions; the compiler stabilizes them in built output.
 - **API calls** go through `useGraphql()` inside feature hooks; components do not own transport or React Query orchestration.
 - **User bootstrap** is handled once by `CurrentUserProvider` — never duplicated in domain hooks.

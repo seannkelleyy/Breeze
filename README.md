@@ -78,7 +78,7 @@ docs/          All project documentation
 | `make dev`     | Start db → migrate → gen → run                                  |
 | `make gen`     | sqlc + gqlgen code generation                                   |
 | `make migrate` | Apply pending migrations                                        |
-| `make seed`    | Seed tax brackets                                               |
+| `make seed`    | Seed reference data (tax brackets, deductions, FICA, limits)    |
 | `make test`    | Run tests                                                       |
 | `make lint`    | golangci-lint                                                   |
 | `make check`   | Full CI pipeline (fmt → tidy → gen → vet → lint → test → build) |

@@ -74,6 +74,7 @@ breeze/
 - Clerk SDK is imported **only** in `breeze.api/internal/middleware/auth.go`.
 - Resolvers and services access the authenticated user via `middleware.UserIDFromCtx(ctx)`.
 - Never call `os.Getenv` in business logic — use `internal/config/config.go`.
+- Sensitive credentials (Plaid access tokens) are encrypted at rest via `internal/encryption` (AES-256-GCM, `ENCRYPTION_KEY`); never store or log them in plaintext.
 
 ### Design Principles (Ousterhout)
 These principles from *A Philosophy of Software Design* apply to every code change in this repo.

@@ -187,7 +187,7 @@ Test pattern:
 
 Current behavior in `cmd/api/main.go`:
 
-- `ENV` and `CLERK_SECRET_KEY` are mandatory at startup, including in local development. Set `ENV=local` and use the Clerk secret key from a development instance in the local `.env` file.
+- `ENV`, `CLERK_SECRET_KEY`, and `ENCRYPTION_KEY` are mandatory at startup, including in local development. Set `ENV=local`, use the Clerk secret key from a development instance, and generate a base64-encoded 32-byte `ENCRYPTION_KEY` (`openssl rand -base64 32`) in the local `.env` file.
 - `/query` always uses Clerk auth; requests without a valid bearer token are rejected. There is no fixed-user development bypass.
 - The per-client rate limiter is enabled outside local environments and applies to `/query`; `/health` remains public and checks database readiness.
 - `TRUSTED_PROXY_CIDRS` is optional. Forwarded client IP headers are honored only when the immediate peer matches one of these configured CIDRs; otherwise the socket peer address is used. `API_RATE_LIMIT_RPS` and `API_RATE_LIMIT_BURST` configure the non-local `/query` limit.
@@ -234,7 +234,7 @@ curl -i -X POST http://127.0.0.1:8081/query \
 
 Expected: 403 Forbidden.
 
-Local mode uses the same Clerk authentication as deployed environments. Set `ENV=local` and `CLERK_SECRET_KEY` in `.env`, then send a valid Clerk session token:
+Local mode uses the same Clerk authentication as deployed environments. Set `ENV=local`, `CLERK_SECRET_KEY`, and `ENCRYPTION_KEY` in `.env`, then send a valid Clerk session token:
 
 ```bash
 curl -i -X POST http://127.0.0.1:8080/query \

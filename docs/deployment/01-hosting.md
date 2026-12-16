@@ -5,7 +5,7 @@
 Breeze's active deployment is on Render: the API, static web frontend, and managed PostgreSQL database. The repository records this in `../roadmap.md`; Render service settings are maintained in the dashboard because no `render.yaml` or deployment workflow is checked in.
 
 - **API:** Render native Go runtime. Build with `CGO_ENABLED=0 go build -ldflags="-w -s" -o bin/api ./cmd/api`; start with `./bin/api`; health check `/health`.
-- **Database:** Render PostgreSQL, connected through `DATABASE_URL`. The API pre-deploy command is `make migrate-deploy && go run ./cmd/seed`.
+- **Database:** Render PostgreSQL, connected through `DATABASE_URL`. The API pre-deploy command is `make migrate-deploy && go run ./cmd/seed && go run ./cmd/encrypt-plaid-tokens`.
 - **Web:** Render static site. `breeze.web/next.config.ts` sets `output: 'export'`; `npm run build` generates the `out/` directory. Confirm the Render dashboard publishes `out/`.
 - **CI:** `.github/workflows/ci.yml` validates the API and web app; it does not deploy them.
 
@@ -91,13 +91,14 @@ The API runs on Render's native Go runtime with managed Render PostgreSQL linked
 | Setting            | Value                                                          |
 | ------------------ | -------------------------------------------------------------- |
 | Build Command      | `CGO_ENABLED=0 go build -ldflags="-w -s" -o bin/api ./cmd/api` |
-| Pre-Deploy Command | `make migrate-deploy && go run ./cmd/seed`                     |
+| Pre-Deploy Command | `make migrate-deploy && go run ./cmd/seed && go run ./cmd/encrypt-plaid-tokens` |
 | Start Command      | `./bin/api`                                                    |
 | Health Check Path  | `/health` (database ping; returns 503 if unavailable)          |
 
 - `make migrate-deploy` downloads the Atlas Linux AMD64 binary to `bin/atlas` and applies migrations using `DATABASE_URL`.
 - Pre-deploy runs once per deploy — a failed migration blocks the rollout instead of crash-looping the API.
 - Reference data is seeded after migrations with `go run ./cmd/seed`; the seed script is idempotent.
+- `go run ./cmd/encrypt-plaid-tokens` encrypts any legacy plaintext Plaid access tokens with `ENCRYPTION_KEY`; it is idempotent and skips rows already encrypted. Both `CLERK_SECRET_KEY` and `ENCRYPTION_KEY` must be set on the API and River services before they start.
 - `atlas.hcl` resolves `url` from the `DATABASE_URL` env var, so `make migrate-deploy` needs no local `.env` file. Use the database's **internal** connection string.
 - Local `make migrate` uses the locally installed Atlas binary and `.env`; `make migrate-deploy` uses `DATABASE_URL` from the environment and does not require a local `.env` file.
 
@@ -175,6 +176,7 @@ services:
     environment:
       DATABASE_URL: postgres://postgres:password@db:5432/finance
       CLERK_SECRET_KEY: ${CLERK_SECRET_KEY}
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY}
       PORT: 8080
     ports:
       - "8080:8080"

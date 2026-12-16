@@ -1,4 +1,4 @@
-# 04 — Architecture Patterns
+# 03 — Architecture Patterns
 
 ## Request Lifecycle
 
@@ -16,7 +16,7 @@ HTTP request
                                 → Resolver → Service → sqlc → PostgreSQL
 ```
 
-`ENV` and `CLERK_SECRET_KEY` are required at startup in every environment, including local development. Requests to `/query` without a valid Clerk authorization token are rejected; `/health` remains public.
+`ENV`, `CLERK_SECRET_KEY`, and `ENCRYPTION_KEY` are required at startup in every environment, including local development. Requests to `/query` without a valid Clerk authorization token are rejected; `/health` remains public.
 
 ---
 
@@ -40,17 +40,21 @@ func (r *mutationResolver) AddExpense(
     ctx context.Context,
     input model.AddExpenseInput,
 ) (*model.Expense, error) {
-    userID := middleware.UserIDFromCtx(ctx)
-    expense, err := r.ExpenseService.CreateExpense(ctx,
-        service.CreateExpenseInput{
-            UserID:  userID,
-            Amount:  decimal.RequireFromString(input.Amount),
-            // ...
-        })
+    userID, err := resolveUserIDFromCtx(ctx, r.UserService)
     if err != nil {
-        return nil, mapServiceError(err)
+        return nil, r.mapErr(ctx, err)
     }
-    return mapExpense(expense), nil
+    svcInput, err := createExpenseInputFromModel(&input)
+    if err != nil {
+        return nil, r.mapErr(ctx, err)
+    }
+    svcInput.UserID = userID
+
+    expense, err := r.ExpenseService.Create(ctx, &svcInput)
+    if err != nil {
+        return nil, r.mapErr(ctx, err)
+    }
+    return mapExpenseToModel(expense), nil
 }
 ```
 
@@ -101,7 +105,7 @@ if err != nil {
 }
 defer tx.Rollback(ctx) // no-op if already committed
 
-qtx := s.db.WithTx(tx)
+qtx := s.queries.WithTx(tx)
 
 expense, err := qtx.CreateExpense(ctx, ...)
 if err != nil { return nil, fmt.Errorf("create expense: %w", err) }
@@ -237,12 +241,19 @@ pool.Close()
 
 ```go
 type Config struct {
-    DatabaseURL    string `env:"DATABASE_URL,required"`
-    Port           int    `env:"PORT"              envDefault:"8080"`
-    ClerkSecretKey string `env:"CLERK_SECRET_KEY,required"`
-    SentryDSN      string `env:"SENTRY_DSN"`
-    SelfHosted     bool   `env:"SELF_HOSTED"       envDefault:"false"`
-    EncryptionKey  string `env:"ENCRYPTION_KEY"`   // required before Plaid feature
+    DatabaseURL       string
+    ClerkSecretKey    string
+    EncryptionKey     string // required, base64-encoded 32-byte AES-256 key
+    Port              string // optional, defaults to 8080 in main.go
+    Env               string // required: local, development, dev, staging, or production
+    SentryDSN         string // optional
+    PlaidClientID     string
+    PlaidSecret       string
+    PlaidEnv          string
+    AllowedOrigin     string // optional, defaults to http://localhost:3000
+    TrustedProxyCIDRs []netip.Prefix
+    RateLimitRPS      float64 // optional, defaults to 30
+    RateLimitBurst    int     // optional, defaults to 60
 }
 ```
 

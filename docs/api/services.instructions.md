@@ -6,16 +6,16 @@ applyTo: "breeze.api/internal/service/**"
 
 ## Service Structure
 
-One service per domain. Each service takes a DB queries instance and a connection pool:
+One service per domain. Each service takes a DB queries instance (sqlc generated) and a connection pool:
 
 ```go
 type ExpenseService struct {
-    db   *db.Queries
-    pool *pgxpool.Pool
+    queries *sqlc.Queries
+    pool    *pgxpool.Pool
 }
 
-func NewExpenseService(db *db.Queries, pool *pgxpool.Pool) *ExpenseService {
-    return &ExpenseService{db: db, pool: pool}
+func NewExpenseService(queries *sqlc.Queries, pool *pgxpool.Pool) *ExpenseService {
+    return &ExpenseService{queries: queries, pool: pool}
 }
 ```
 
@@ -26,7 +26,7 @@ Wire all services together in `cmd/api/main.go`. Never construct a service insid
 All domain validation lives in the service layer:
 
 ```go
-func (s *ExpenseService) CreateExpense(ctx context.Context, input CreateExpenseInput) (*db.Expense, error) {
+func (s *ExpenseService) Create(ctx context.Context, input *CreateExpenseInput) (*Expense, error) {
     if len(input.Splits) == 0 {
         return nil, ErrNoSplits
     }
@@ -49,16 +49,16 @@ func (s *ExpenseService) CreateExpense(ctx context.Context, input CreateExpenseI
 Any mutation touching more than one table must use a transaction. Always defer rollback:
 
 ```go
-func (s *ExpenseService) CreateExpense(ctx context.Context, input CreateExpenseInput) (*db.Expense, error) {
+func (s *ExpenseService) Create(ctx context.Context, input *CreateExpenseInput) (*Expense, error) {
     tx, err := s.pool.Begin(ctx)
     if err != nil {
         return nil, fmt.Errorf("begin transaction: %w", err)
     }
     defer tx.Rollback(ctx) // no-op if already committed
 
-    qtx := s.db.WithTx(tx)
+    qtx := s.queries.WithTx(tx)
 
-    expense, err := qtx.CreateExpense(ctx, db.CreateExpenseParams{
+    expense, err := qtx.CreateExpense(ctx, sqlc.CreateExpenseParams{
         UserID:      input.UserID,
         BudgetID:    input.BudgetID,
         Amount:      input.Amount,
@@ -70,7 +70,7 @@ func (s *ExpenseService) CreateExpense(ctx context.Context, input CreateExpenseI
     }
 
     for _, split := range input.Splits {
-        _, err = qtx.CreateExpenseSplit(ctx, db.CreateExpenseSplitParams{
+        _, err = qtx.CreateExpenseSplit(ctx, sqlc.CreateExpenseSplitParams{
             ExpenseID:   expense.ID,
             CategoryID:  split.CategoryID,
             Amount:      split.Amount,
@@ -252,19 +252,17 @@ func (s *BudgetService) CreateBudget(ctx context.Context, userID uuid.UUID, mont
 
 ## Plaid Access Token Encryption
 
-Before storing a Plaid access token, encrypt it. The encryption key comes from config:
+Plaid access tokens are encrypted at rest with AES-256-GCM via
+`internal/encryption` (`Cipher`):
 
-```go
-// internal/crypto/encrypt.go
-func Encrypt(key []byte, plaintext string) (string, error) {
-    block, err := aes.NewCipher(key)
-    // ... AES-256-GCM encrypt
-    // return base64-encoded ciphertext
-}
+- `NewPlaidService` receives a `*encryption.Cipher` built from `ENCRYPTION_KEY`
+  (base64-encoded 32-byte key) in both `cmd/api` and `cmd/river`.
+- `CreateConnection` encrypts before `CreatePlaidConnection`; stored values use
+  the versioned format `enc:v1:<base64(nonce||ciphertext)>`.
+- `SyncAccounts`/`SyncTransactions` decrypt before calling the Plaid client.
+  Rows updated during sync keep their stored ciphertext unchanged.
+- Decryption rejects plaintext or tampered values. Existing plaintext rows must
+  be migrated once with `make encrypt-plaid-tokens` (idempotent).
 
-func Decrypt(key []byte, ciphertext string) (string, error) {
-    // ... AES-256-GCM decrypt
-}
-```
-
-Never store or log the plaintext access token. Never return it via any API response. The key is `ENCRYPTION_KEY` in config (32 bytes, base64-encoded).
+Never log a Plaid access token and never return it via any API response.
+The GraphQL schema does not expose `access_token` on `PlaidConnection`.
