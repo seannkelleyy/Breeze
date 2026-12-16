@@ -53,7 +53,7 @@ breeze.api/
 │   │
 │   ├── middleware/
 │   │   ├── auth.go                  # Clerk JWT — ONLY file that imports Clerk SDK
-│   │   ├── logger.go                # logger context helper (LoggerMiddleware is not mounted by cmd/api)
+│   │   ├── logger.go                # LoggerFromCtx helper (returns slog.Default)
 │   │   └── ...
 │   │
 │   └── service/                     # ALL business logic lives here

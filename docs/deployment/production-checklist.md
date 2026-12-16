@@ -17,7 +17,7 @@
 
 ## Logging
 
-- The API sets the global `slog` default to a JSON handler in production and text otherwise (`cmd/api/main.go`). Access-log and panic-recovery middleware are already mounted; `LoggerMiddleware` (request-scoped logger context) is not currently mounted.
+- The API sets the global `slog` default to a JSON handler in production and text otherwise (`cmd/api/main.go`). Access-log and panic-recovery middleware are mounted.
 
 ## Database
 

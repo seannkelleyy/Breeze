@@ -134,7 +134,7 @@ if amount.Greater(decimal.Zero) { ... }
 
 ## Context Helpers
 
-`UserIDFromCtx` returns a string (empty when no identity is present); it reads the local dev identity or Clerk session claims. `LoggerFromCtx` returns the context logger when present and otherwise falls back to `slog.Default()`. `cmd/api` currently does not mount `LoggerMiddleware`.
+`UserIDFromCtx` returns a string (empty when no identity is present); it reads the local dev identity or Clerk session claims. `LoggerFromCtx` returns `slog.Default()`.
 
 ```go
 userID := middleware.UserIDFromCtx(ctx)

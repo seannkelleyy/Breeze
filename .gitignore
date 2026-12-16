@@ -15,6 +15,7 @@ next-env.d.ts
 # GO
 /breeze.api/api
 /breeze.api/bin/
+/breeze.api/seed
 /breeze.api/obj/
 /breeze.api/.vscode/
 *.exe
@@ -38,6 +39,7 @@ yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 /breeze.web/.vscode/
+/breeze.web/certificates/
 /breeze.web/out/
 /breeze.web/build/
 /breeze.web/.vercel

@@ -145,7 +145,7 @@ func NewPlaidSyncWorker(plaidService plaidSyncer) *PlaidSyncWorker { ... }
 ```
 
 Apply this whenever a worker needs testing against a concrete dependency. Thin wrappers
-around an external client (e.g. `EnqueuePlaidSync`, which needs a live river client) stay
+around an external client (e.g. a River enqueue helper that needs a live client) stay
 untested — exercise them manually.
 
 ---

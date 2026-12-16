@@ -157,10 +157,10 @@ return result.String(), nil  // "175.00"
 
 ## Logging
 
-The API configures the global slog default as JSON in production and text otherwise. `LoggerMiddleware` and `LoggerFromCtx` helpers exist, but `cmd/api/main.go` does not currently mount `LoggerMiddleware`; `LoggerFromCtx` falls back to `slog.Default()`. Access-log middleware emits request method, path, status, and duration. There is no request-ID or user-ID logger enrichment in the current request chain.
+The API configures the global slog default as JSON in production and text otherwise. `LoggerFromCtx` returns `slog.Default()`. Access-log middleware emits request method, path, status, and duration. There is no request-ID or user-ID logger enrichment in the current request chain.
 
 ```go
-logger := middleware.LoggerFromCtx(ctx) // currently falls back to slog.Default() in API requests
+logger := middleware.LoggerFromCtx(ctx) // returns slog.Default()
 logger.Info("expense created", "expenseId", expense.ID, "amount", amount.String())
 ```
 
