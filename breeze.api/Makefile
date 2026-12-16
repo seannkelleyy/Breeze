@@ -54,17 +54,17 @@ migrate-lint:
 	export $(shell cat .env | xargs) && $(ATLAS) migrate lint --env local --latest 1
 
 
-# Run the API
+# Run the API (loads .env so it works without direnv)
 run:
-	go run ./cmd/api/...
+	set -a && . ./.env && set +a && go run ./cmd/api/...
 
 # Start Postgres from the shared compose file
 db-up:
 	docker compose -f ../compose.yaml up -d postgres
 
-# Run River job runner
+# Run River job runner (loads .env so it works without direnv)
 river:
-	go run ./cmd/river/...
+	set -a && . ./.env && set +a && go run ./cmd/river/...
 
 # Build the binary
 build:
@@ -117,4 +117,4 @@ dev:
 	$(SQLC) generate
 	$(GQLGEN) generate
 	@echo "🏃 Running API..."
-	go run ./cmd/api/...
+	set -a && . ./.env && set +a && go run ./cmd/api/...

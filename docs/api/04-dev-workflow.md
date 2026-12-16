@@ -31,7 +31,11 @@ This runs the `dev` target which:
 1. Checks if PostgreSQL is running; starts it via `docker compose` if not
 2. Applies pending migrations with Atlas
 3. Regenerates sqlc + gqlgen code
-4. Runs the API server (`go run ./cmd/api/...`)
+4. Loads `.env` and runs the API server (`go run ./cmd/api/...`)
+
+`make dev`, `make run`, and `make river` load `.env` explicitly, so they work
+without direnv. If `CLERK_SECRET_KEY` is unset the API exits immediately at
+startup (this is intentional in every environment, including local).
 
 ---
 
@@ -51,7 +55,7 @@ Authoritative source: the `Makefile` itself. Key targets:
 | `make migrate-clean`                           | Wipe the local database schema                                        |
 | `make seed`                                    | Apply `db/seed/seed.sql` via psql                                     |
 | `make seed-deploy`                             | Apply seed data on deploy hosts (`go run ./cmd/seed`)                 |
-| `make run` / `make river` / `make build`       | Run API / run River worker / build binary                             |
+| `make run` / `make river` / `make build`       | Run API / run River worker / build binary (run/river load `.env`)     |
 | `make lint` / `make fmt`                       | golangci-lint / gofmt                                                 |
 | `make check`                                   | Runs fmt + tidy + gen (may modify files), then vet, lint, test, build |
 | `make tidy` / `make gen-tidy`                  | go mod tidy / codegen + tidy                                          |
