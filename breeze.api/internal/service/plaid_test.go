@@ -1,16 +1,54 @@
 package service
 
 import (
+	"bytes"
 	"context"
+	"encoding/base64"
 	"testing"
 	"time"
 
 	"breeze.api/internal/db/sqlc"
+	"breeze.api/internal/encryption"
 	"github.com/google/uuid"
+	"github.com/govalues/decimal"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
+
+func testTokenCipher(t *testing.T) *encryption.Cipher {
+	t.Helper()
+	key := base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x2a}, encryption.KeySize))
+	cipher, err := encryption.New(key)
+	require.NoError(t, err)
+	return cipher
+}
+
+type recordingPlaidClient struct {
+	fetchAccountsToken     string
+	fetchTransactionsToken string
+	transactions           []PlaidTransaction
+}
+
+func (c *recordingPlaidClient) FetchAccounts(ctx context.Context, accessToken string) ([]PlaidAccount, error) {
+	c.fetchAccountsToken = accessToken
+	balance := decimal.MustParse("10.00")
+	return []PlaidAccount{{ExternalID: "ext-1", Name: "Checking", CurrentBalance: &balance}}, nil
+}
+
+func (c *recordingPlaidClient) FetchTransactions(ctx context.Context, accessToken string, startDate, endDate time.Time) ([]PlaidTransaction, error) {
+	c.fetchTransactionsToken = accessToken
+	return c.transactions, nil
+}
+
+func (c *recordingPlaidClient) ExchangePublicToken(ctx context.Context, publicToken string) (accessToken, itemID, institutionID, institutionName, environment string, err error) {
+	return "", "", "", "", "", nil
+}
+
+func (c *recordingPlaidClient) CreateLinkToken(ctx context.Context, userID string) (string, error) {
+	return "", nil
+}
 
 type mockPlaidQuerier struct {
 	createPlaidConnectionFunc          func(context.Context, sqlc.CreatePlaidConnectionParams) (sqlc.PlaidConnection, error)
@@ -114,7 +152,8 @@ func TestExchangePublicTokenCreatesConnection(t *testing.T) {
 	}
 
 	// create service with dev client
-	svc := NewPlaidService(mock, nil, NewDevPlaidClient())
+	cipher := testTokenCipher(t)
+	svc := NewPlaidService(mock, nil, NewDevPlaidClient(), cipher)
 
 	// call ExchangePublicToken
 	pub := "public-test"
@@ -124,7 +163,6 @@ func TestExchangePublicTokenCreatesConnection(t *testing.T) {
 	assert.NotNil(t, conn)
 	assert.Equal(t, userID, conn.UserID)
 	assert.Equal(t, "sandbox", conn.Environment)
-	assert.Equal(t, "dev_access_public-test", conn.AccessToken)
 	assert.Contains(t, conn.ItemID, "dev_item_")
 	if assert.NotNil(t, conn.InstitutionID) {
 		assert.Contains(t, *conn.InstitutionID, "dev_inst_")
@@ -132,18 +170,35 @@ func TestExchangePublicTokenCreatesConnection(t *testing.T) {
 	if assert.NotNil(t, conn.InstitutionName) {
 		assert.Equal(t, "Dev Bank", *conn.InstitutionName)
 	}
-	// ensure CreatePlaidConnection received expected values
+	// ensure CreatePlaidConnection received encrypted token and expected values
 	assert.Equal(t, userID, received.UserID)
 	assert.Equal(t, "sandbox", received.Environment)
+	assert.True(t, encryption.IsEncrypted(received.AccessToken))
+	assert.NotEqual(t, "dev_access_public-test", received.AccessToken)
+	decrypted, decryptErr := cipher.Decrypt(received.AccessToken)
+	require.NoError(t, decryptErr)
+	assert.Equal(t, "dev_access_public-test", decrypted)
+	assert.Equal(t, received.AccessToken, conn.AccessToken, "returned row must not expose the plaintext token")
+}
+
+func TestCreateConnectionEncryptsTokenWithoutCipher(t *testing.T) {
+	svc := NewPlaidService(&mockPlaidQuerier{}, nil, NewDevPlaidClient(), nil)
+	_, err := svc.CreateConnection(context.Background(), uuid.New(), "sandbox", "", "", "access-sandbox-token", "item-1")
+	assert.ErrorContains(t, err, "encrypt plaid access token")
 }
 
 func TestSyncAccountsUpserts(t *testing.T) {
 	ctx := context.Background()
 	// conn row for GetPlaidConnectionByID
+	cipher := testTokenCipher(t)
+	sealedToken, err := cipher.Encrypt("dev_access")
+	require.NoError(t, err)
+
 	connectionID := uuid.New()
-	connRow := sqlc.PlaidConnection{ID: connectionID, UserID: uuid.New(), Environment: "sandbox", AccessToken: "dev_access", ItemID: "dev_item", CreatedAt: pgtype.Timestamptz{Time: timeNow(), Valid: true}, UpdatedAt: pgtype.Timestamptz{Time: timeNow(), Valid: true}}
+	connRow := sqlc.PlaidConnection{ID: connectionID, UserID: uuid.New(), Environment: "sandbox", AccessToken: sealedToken, ItemID: "dev_item", CreatedAt: pgtype.Timestamptz{Time: timeNow(), Valid: true}, UpdatedAt: pgtype.Timestamptz{Time: timeNow(), Valid: true}}
 
 	var upserted []sqlc.UpsertPlaidAccountParams
+	var updatedToken string
 	mock := &mockPlaidQuerier{
 		getPlaidConnectionByIDFunc: func(ctx context.Context, id uuid.UUID) (sqlc.PlaidConnection, error) {
 			assert.Equal(t, connectionID, id)
@@ -155,15 +210,84 @@ func TestSyncAccountsUpserts(t *testing.T) {
 			return sqlc.PlaidAccount{ID: uuid.New(), PlaidConnectionID: arg.PlaidConnectionID, ExternalID: arg.ExternalID, Name: arg.Name, CreatedAt: pgtype.Timestamptz{Time: timeNow(), Valid: true}, UpdatedAt: pgtype.Timestamptz{Time: timeNow(), Valid: true}}, nil
 		},
 		updatePlaidConnectionFunc: func(ctx context.Context, arg sqlc.UpdatePlaidConnectionParams) (sqlc.PlaidConnection, error) {
+			updatedToken = arg.AccessToken
 			return connRow, nil
 		},
 	}
 
-	svc := NewPlaidService(mock, nil, NewDevPlaidClient())
-	err := svc.SyncAccounts(ctx, connectionID)
+	svc := NewPlaidService(mock, nil, NewDevPlaidClient(), cipher)
+	err = svc.SyncAccounts(ctx, connectionID)
 	assert.NoError(t, err)
 	// dev client returns 2 accounts
 	assert.Equal(t, 2, len(upserted))
+	assert.Equal(t, sealedToken, updatedToken, "timestamp refresh must preserve the stored ciphertext")
+}
+
+func TestSyncAccountsDecryptsTokenForClient(t *testing.T) {
+	ctx := context.Background()
+	cipher := testTokenCipher(t)
+	sealedToken, err := cipher.Encrypt("access-sandbox-secret")
+	require.NoError(t, err)
+
+	connectionID := uuid.New()
+	connRow := sqlc.PlaidConnection{ID: connectionID, UserID: uuid.New(), Environment: "sandbox", AccessToken: sealedToken, ItemID: "item-1"}
+	mock := &mockPlaidQuerier{
+		getPlaidConnectionByIDFunc: func(ctx context.Context, id uuid.UUID) (sqlc.PlaidConnection, error) {
+			return connRow, nil
+		},
+		updatePlaidConnectionFunc: func(ctx context.Context, arg sqlc.UpdatePlaidConnectionParams) (sqlc.PlaidConnection, error) {
+			return connRow, nil
+		},
+	}
+	client := &recordingPlaidClient{}
+	svc := NewPlaidService(mock, nil, client, cipher)
+
+	require.NoError(t, svc.SyncAccounts(ctx, connectionID))
+	assert.Equal(t, "access-sandbox-secret", client.fetchAccountsToken)
+}
+
+func TestSyncTransactionsDecryptsTokenForClient(t *testing.T) {
+	ctx := context.Background()
+	cipher := testTokenCipher(t)
+	sealedToken, err := cipher.Encrypt("access-sandbox-secret")
+	require.NoError(t, err)
+
+	connectionID := uuid.New()
+	connRow := sqlc.PlaidConnection{ID: connectionID, UserID: uuid.New(), Environment: "sandbox", AccessToken: sealedToken, ItemID: "item-1"}
+	mock := &mockPlaidQuerier{
+		getPlaidConnectionByIDFunc: func(ctx context.Context, id uuid.UUID) (sqlc.PlaidConnection, error) {
+			return connRow, nil
+		},
+		getPlaidAccountsByConnectionIDFunc: func(ctx context.Context, id uuid.UUID) ([]sqlc.PlaidAccount, error) {
+			return []sqlc.PlaidAccount{{ID: uuid.New(), PlaidConnectionID: id, ExternalID: "ext-1"}}, nil
+		},
+	}
+	client := &recordingPlaidClient{}
+	svc := NewPlaidService(mock, nil, client, cipher)
+
+	require.NoError(t, svc.SyncTransactions(ctx, connectionID))
+	assert.Equal(t, "access-sandbox-secret", client.fetchTransactionsToken)
+}
+
+func TestSyncRejectsPlaintextStoredToken(t *testing.T) {
+	ctx := context.Background()
+	connectionID := uuid.New()
+	connRow := sqlc.PlaidConnection{ID: connectionID, UserID: uuid.New(), Environment: "sandbox", AccessToken: "access-sandbox-plaintext", ItemID: "item-1"}
+	mock := &mockPlaidQuerier{
+		getPlaidConnectionByIDFunc: func(ctx context.Context, id uuid.UUID) (sqlc.PlaidConnection, error) {
+			return connRow, nil
+		},
+	}
+	client := &recordingPlaidClient{}
+	svc := NewPlaidService(mock, nil, client, testTokenCipher(t))
+
+	err := svc.SyncAccounts(ctx, connectionID)
+	assert.ErrorContains(t, err, "decrypt plaid access token")
+	assert.Empty(t, client.fetchAccountsToken)
+
+	err = svc.SyncTransactions(ctx, connectionID)
+	assert.ErrorContains(t, err, "decrypt plaid access token")
+	assert.Empty(t, client.fetchTransactionsToken)
 }
 
 func TestSyncAccountsReturnsNotFoundForMissingConnection(t *testing.T) {
@@ -174,7 +298,7 @@ func TestSyncAccountsReturnsNotFoundForMissingConnection(t *testing.T) {
 		},
 	}
 
-	svc := NewPlaidService(mock, nil, NewDevPlaidClient())
+	svc := NewPlaidService(mock, nil, NewDevPlaidClient(), testTokenCipher(t))
 	err := svc.SyncAccounts(ctx, uuid.New())
 	assert.ErrorIs(t, err, ErrNotFound)
 }

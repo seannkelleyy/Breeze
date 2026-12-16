@@ -12,6 +12,7 @@ import (
 type Config struct {
 	DatabaseURL       string
 	ClerkSecretKey    string
+	EncryptionKey     string
 	Port              string
 	Env               string
 	SentryDSN         string
@@ -38,6 +39,11 @@ func Load() *Config {
 	clerkKey := strings.TrimSpace(os.Getenv("CLERK_SECRET_KEY"))
 	if clerkKey == "" {
 		log.Fatal("CLERK_SECRET_KEY environment variable not set")
+	}
+
+	encryptionKey := strings.TrimSpace(os.Getenv("ENCRYPTION_KEY"))
+	if encryptionKey == "" {
+		log.Fatal("ENCRYPTION_KEY environment variable not set")
 	}
 
 	trustedProxyCIDRs, err := parseTrustedProxyCIDRs(os.Getenv("TRUSTED_PROXY_CIDRS"))
@@ -71,6 +77,7 @@ func Load() *Config {
 	return &Config{
 		DatabaseURL:       dbURL,
 		ClerkSecretKey:    clerkKey,
+		EncryptionKey:     encryptionKey,
 		Port:              os.Getenv("PORT"), // Optional, defaults to 8080 in main.go
 		Env:               env,
 		SentryDSN:         os.Getenv("SENTRY_DSN"), // Optional, only needed if using Sentry

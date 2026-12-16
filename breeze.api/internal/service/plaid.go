@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"breeze.api/internal/db/sqlc"
+	"breeze.api/internal/encryption"
 	"github.com/google/uuid"
 	"github.com/govalues/decimal"
 	"github.com/jackc/pgx/v5"
@@ -49,9 +50,10 @@ type PlaidClient interface {
 }
 
 type PlaidService struct {
-	queries plaidQuerier
-	pool    *pgxpool.Pool
-	client  PlaidClient
+	queries     plaidQuerier
+	pool        *pgxpool.Pool
+	client      PlaidClient
+	tokenCipher *encryption.Cipher
 }
 
 type plaidQuerier interface {
@@ -78,12 +80,38 @@ type plaidTxQuerier interface {
 	WithTx(tx pgx.Tx) *sqlc.Queries
 }
 
-func NewPlaidService(queries plaidQuerier, pool *pgxpool.Pool, client PlaidClient) *PlaidService {
-	return &PlaidService{queries: queries, pool: pool, client: client}
+func NewPlaidService(queries plaidQuerier, pool *pgxpool.Pool, client PlaidClient, tokenCipher *encryption.Cipher) *PlaidService {
+	return &PlaidService{queries: queries, pool: pool, client: client, tokenCipher: tokenCipher}
 }
 
-// CreateConnection stores a new Plaid connection (token exchange should be handled by caller).
+// encryptAccessToken encrypts a Plaid access token for storage. Tokens are
+// never persisted in plaintext.
+func (s *PlaidService) encryptAccessToken(accessToken string) (string, error) {
+	encrypted, err := s.tokenCipher.Encrypt(accessToken)
+	if err != nil {
+		return "", fmt.Errorf("encrypt plaid access token: %w", err)
+	}
+	return encrypted, nil
+}
+
+// decryptAccessToken decrypts a stored Plaid access token before calling the
+// Plaid API. Legacy plaintext values are rejected; run the backfill command.
+func (s *PlaidService) decryptAccessToken(storedToken string) (string, error) {
+	accessToken, err := s.tokenCipher.Decrypt(storedToken)
+	if err != nil {
+		return "", fmt.Errorf("decrypt plaid access token: %w", err)
+	}
+	return accessToken, nil
+}
+
+// CreateConnection stores a new Plaid connection with its access token
+// encrypted at rest (token exchange should be handled by caller).
 func (s *PlaidService) CreateConnection(ctx context.Context, userID uuid.UUID, environment, institutionID, institutionName, accessToken, itemID string) (*sqlc.PlaidConnection, error) {
+	encryptedToken, err := s.encryptAccessToken(accessToken)
+	if err != nil {
+		return nil, err
+	}
+
 	var instID *string
 	if institutionID != "" {
 		instID = &institutionID
@@ -98,7 +126,7 @@ func (s *PlaidService) CreateConnection(ctx context.Context, userID uuid.UUID, e
 		Environment:     environment,
 		InstitutionID:   instID,
 		InstitutionName: instName,
-		AccessToken:     accessToken,
+		AccessToken:     encryptedToken,
 		ItemID:          itemID,
 	})
 	if err != nil {
@@ -245,7 +273,11 @@ func (s *PlaidService) SyncAccounts(ctx context.Context, connectionID uuid.UUID)
 		return fmt.Errorf("get plaid connection: %w", err)
 	}
 
-	accounts, err := s.client.FetchAccounts(ctx, conn.AccessToken)
+	accessToken, err := s.decryptAccessToken(conn.AccessToken)
+	if err != nil {
+		return err
+	}
+	accounts, err := s.client.FetchAccounts(ctx, accessToken)
 	if err != nil {
 		return fmt.Errorf("fetch accounts: %w", err)
 	}
@@ -379,9 +411,13 @@ func (s *PlaidService) SyncTransactions(ctx context.Context, connectionID uuid.U
 		localAccountByExternal[a.ExternalID] = a.ID
 	}
 
+	accessToken, err := s.decryptAccessToken(conn.AccessToken)
+	if err != nil {
+		return err
+	}
 	end := time.Now().UTC()
 	start := end.AddDate(0, 0, -90)
-	transactions, err := s.client.FetchTransactions(ctx, conn.AccessToken, start, end)
+	transactions, err := s.client.FetchTransactions(ctx, accessToken, start, end)
 	if err != nil {
 		return fmt.Errorf("fetch transactions: %w", err)
 	}

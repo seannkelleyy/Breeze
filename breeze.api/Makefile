@@ -16,7 +16,7 @@ SQLC=go run github.com/sqlc-dev/sqlc/cmd/sqlc@latest
 GQLGEN=go run github.com/99designs/gqlgen@v0.17.98
 MIGRATION_NAME?=init
 
-.PHONY: test test-verbose test-coverage gen migrate-clean migrate-diff migrate migrate-deploy migrate-lint run db-up river build tidy setup fmt lint check dev seed
+.PHONY: test test-verbose test-coverage gen migrate-clean migrate-diff migrate migrate-deploy migrate-lint run db-up river encrypt-plaid-tokens build tidy setup fmt lint check dev seed
 
 # Generate all code (sqlc then gqlgen — order matters)
 gen:
@@ -65,6 +65,10 @@ db-up:
 # Run River job runner (loads .env so it works without direnv)
 river:
 	set -a && . ./.env && set +a && go run ./cmd/river/...
+
+# Encrypt any legacy plaintext Plaid access tokens in place (idempotent; loads .env)
+encrypt-plaid-tokens:
+	set -a && . ./.env && set +a && go run ./cmd/encrypt-plaid-tokens/...
 
 # Build the binary
 build:

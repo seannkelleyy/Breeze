@@ -1,16 +1,20 @@
 package graph
 
 import (
+	"bytes"
 	"context"
+	"encoding/base64"
 	"testing"
 	"time"
 
 	"breeze.api/internal/db/sqlc"
+	"breeze.api/internal/encryption"
 	"breeze.api/internal/middleware"
 	"breeze.api/internal/service"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 // graphUserQuerierMock satisfies service.userQuerier for resolver tests that
@@ -156,13 +160,17 @@ func TestPlaidMutationExchangeAndQueryResolvers(t *testing.T) {
 	userID := uuid.New()
 	connectionID := uuid.New()
 	const devIdentityID = "dev-identity-plaid-test"
+	tokenCipher, cipherErr := encryption.New(base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x2a}, encryption.KeySize)))
+	require.NoError(t, cipherErr)
+	storedToken, encryptErr := tokenCipher.Encrypt("dev_access_public_tok")
+	require.NoError(t, encryptErr)
 	storedConnection := sqlc.PlaidConnection{
 		ID:              connectionID,
 		UserID:          userID,
 		Environment:     "sandbox",
 		InstitutionID:   graphPtrString("dev_inst_1"),
 		InstitutionName: graphPtrString("Dev Bank"),
-		AccessToken:     "dev_access_public_tok",
+		AccessToken:     storedToken,
 		ItemID:          "dev_item_1",
 		CreatedAt:       pgtype.Timestamptz{Time: graphTime(), Valid: true},
 		UpdatedAt:       pgtype.Timestamptz{Time: graphTime(), Valid: true},
@@ -223,7 +231,7 @@ func TestPlaidMutationExchangeAndQueryResolvers(t *testing.T) {
 		},
 	}
 
-	svc := service.NewPlaidService(connMock, nil, service.NewDevPlaidClient())
+	svc := service.NewPlaidService(connMock, nil, service.NewDevPlaidClient(), tokenCipher)
 	resolver := &Resolver{PlaidService: svc, UserService: service.NewUserService(userMock)}
 
 	created, err := resolver.Mutation().ExchangePlaidPublicToken(ctx, "public_tok")
@@ -237,7 +245,10 @@ func TestPlaidMutationExchangeAndQueryResolvers(t *testing.T) {
 	}
 	assert.Equal(t, userID, receivedCreate.UserID)
 	assert.Equal(t, "sandbox", receivedCreate.Environment)
-	assert.Equal(t, "dev_access_public_tok", receivedCreate.AccessToken)
+	assert.True(t, encryption.IsEncrypted(receivedCreate.AccessToken))
+	decryptedToken, decryptErr := tokenCipher.Decrypt(receivedCreate.AccessToken)
+	require.NoError(t, decryptErr)
+	assert.Equal(t, "dev_access_public_tok", decryptedToken)
 	assert.Contains(t, receivedCreate.ItemID, "dev_item_")
 
 	ok, err := resolver.Mutation().SyncPlaidConnection(ctx, connectionID.String())

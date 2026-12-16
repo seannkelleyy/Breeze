@@ -2,12 +2,14 @@ package main
 
 import (
 	"context"
+	"log/slog"
 	"os"
 	"time"
 
 	"breeze.api/internal/config"
 	"breeze.api/internal/db"
 	"breeze.api/internal/db/sqlc"
+	"breeze.api/internal/encryption"
 	"breeze.api/internal/jobs"
 	"breeze.api/internal/service"
 	"github.com/joho/godotenv"
@@ -19,6 +21,12 @@ func main() {
 	_ = godotenv.Load()
 	cfg := config.Load()
 	ctx := context.Background()
+
+	tokenCipher, err := encryption.New(cfg.EncryptionKey)
+	if err != nil {
+		slog.Error("failed to init encryption", "error", err)
+		os.Exit(1)
+	}
 
 	pool, err := db.NewPool(ctx, cfg.DatabaseURL)
 	if err != nil {
@@ -38,7 +46,7 @@ func main() {
 		}
 		plaidClient = plaidHTTP
 	}
-	plaidService := service.NewPlaidService(sqlc.New(pool), pool, plaidClient)
+	plaidService := service.NewPlaidService(sqlc.New(pool), pool, plaidClient, tokenCipher)
 
 	workers := river.NewWorkers()
 	river.AddWorker(workers, jobs.NewPlaidSyncWorker(plaidService))

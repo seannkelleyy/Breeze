@@ -9,6 +9,7 @@ import (
 func TestLoad_ReturnsConfigFromEnv(t *testing.T) {
 	t.Setenv("DATABASE_URL", "postgres://user:pass@localhost:5432/db")
 	t.Setenv("CLERK_SECRET_KEY", "secret")
+	t.Setenv("ENCRYPTION_KEY", "a2V5")
 	t.Setenv("ENV", "test")
 	t.Setenv("PORT", "1234")
 	t.Setenv("TRUSTED_PROXY_CIDRS", "10.0.0.0/8, 192.168.1.0/24")
@@ -17,6 +18,7 @@ func TestLoad_ReturnsConfigFromEnv(t *testing.T) {
 	cfg := Load()
 	assert.Equal(t, "postgres://user:pass@localhost:5432/db", cfg.DatabaseURL)
 	assert.Equal(t, "secret", cfg.ClerkSecretKey)
+	assert.Equal(t, "a2V5", cfg.EncryptionKey)
 	assert.Equal(t, "test", cfg.Env)
 	assert.Equal(t, "1234", cfg.Port)
 	assert.Equal(t, 2, len(cfg.TrustedProxyCIDRs))

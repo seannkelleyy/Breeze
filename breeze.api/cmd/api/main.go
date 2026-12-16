@@ -20,6 +20,7 @@ import (
 	"breeze.api/internal/config"
 	"breeze.api/internal/db"
 	dbsqlc "breeze.api/internal/db/sqlc"
+	"breeze.api/internal/encryption"
 	"breeze.api/internal/health"
 	"breeze.api/internal/middleware"
 	"breeze.api/internal/service"
@@ -50,6 +51,14 @@ func main() {
 
 	// Clerk auth is required in every environment, including local development.
 	clerk.SetKey(cfg.ClerkSecretKey)
+
+	// Cipher encrypts sensitive values at rest (Plaid access tokens).
+	tokenCipher, err := encryption.New(cfg.EncryptionKey)
+	if err != nil {
+		slog.Error("failed to init encryption", "error", err)
+		sentry.CaptureException(err)
+		os.Exit(1)
+	}
 
 	// Init DB
 	ctx := context.Background()
@@ -97,7 +106,7 @@ func main() {
 		}
 		plaidClient = plaidHTTP
 	}
-	plaidService := service.NewPlaidService(queries, pool, plaidClient)
+	plaidService := service.NewPlaidService(queries, pool, plaidClient, tokenCipher)
 	resolver := &graph.Resolver{
 		HealthService:            healthService,
 		UserService:              userService,

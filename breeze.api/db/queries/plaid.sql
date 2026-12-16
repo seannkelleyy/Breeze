@@ -62,3 +62,10 @@ UPDATE plaid_accounts SET deleted_at = now(), updated_at = now() WHERE id = $1 A
 SELECT * FROM plaid_connections
 WHERE deleted_at IS NULL
 ORDER BY created_at;
+
+-- name: ListPlaidConnectionsForTokenBackfill :many
+SELECT id, user_id, access_token FROM plaid_connections
+ORDER BY created_at;
+
+-- name: UpdatePlaidConnectionAccessToken :execrows
+UPDATE plaid_connections SET access_token = $3, updated_at = now() WHERE id = $1 AND user_id = $2;

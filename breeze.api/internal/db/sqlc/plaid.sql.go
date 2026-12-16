@@ -240,6 +240,37 @@ func (q *Queries) ListPlaidConnectionsByUserID(ctx context.Context, userID uuid.
 	return items, nil
 }
 
+const listPlaidConnectionsForTokenBackfill = `-- name: ListPlaidConnectionsForTokenBackfill :many
+SELECT id, user_id, access_token FROM plaid_connections
+ORDER BY created_at
+`
+
+type ListPlaidConnectionsForTokenBackfillRow struct {
+	ID          uuid.UUID `json:"id"`
+	UserID      uuid.UUID `json:"user_id"`
+	AccessToken string    `json:"access_token"`
+}
+
+func (q *Queries) ListPlaidConnectionsForTokenBackfill(ctx context.Context) ([]ListPlaidConnectionsForTokenBackfillRow, error) {
+	rows, err := q.db.Query(ctx, listPlaidConnectionsForTokenBackfill)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListPlaidConnectionsForTokenBackfillRow
+	for rows.Next() {
+		var i ListPlaidConnectionsForTokenBackfillRow
+		if err := rows.Scan(&i.ID, &i.UserID, &i.AccessToken); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const softDeletePlaidAccount = `-- name: SoftDeletePlaidAccount :execrows
 UPDATE plaid_accounts SET deleted_at = now(), updated_at = now() WHERE id = $1 AND deleted_at IS NULL
 `
@@ -310,6 +341,24 @@ func (q *Queries) UpdatePlaidConnection(ctx context.Context, arg UpdatePlaidConn
 		&i.DeletedAt,
 	)
 	return i, err
+}
+
+const updatePlaidConnectionAccessToken = `-- name: UpdatePlaidConnectionAccessToken :execrows
+UPDATE plaid_connections SET access_token = $3, updated_at = now() WHERE id = $1 AND user_id = $2
+`
+
+type UpdatePlaidConnectionAccessTokenParams struct {
+	ID          uuid.UUID `json:"id"`
+	UserID      uuid.UUID `json:"user_id"`
+	AccessToken string    `json:"access_token"`
+}
+
+func (q *Queries) UpdatePlaidConnectionAccessToken(ctx context.Context, arg UpdatePlaidConnectionAccessTokenParams) (int64, error) {
+	result, err := q.db.Exec(ctx, updatePlaidConnectionAccessToken, arg.ID, arg.UserID, arg.AccessToken)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const upsertPlaidAccount = `-- name: UpsertPlaidAccount :one
