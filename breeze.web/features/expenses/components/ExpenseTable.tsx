@@ -17,6 +17,8 @@ import dayjs from 'dayjs';
 import { ArrowUpDown } from 'lucide-react';
 
 import { useBudgetContext } from '@/features/budget/providers';
+import { useCurrentUser } from '@/lib/providers/CurrentUserProvider';
+import { EmptyState } from '@/components/common/EmptyState';
 import { formatCurrencyWithCode } from '@/lib/utils';
 
 import { EditExpenseDialog } from './dialogs/EditExpenseDialog';
@@ -39,6 +41,7 @@ import { Expense } from '@/features/expenses/types';
  * @returns {JSX.Element} The ExpensesTable component.
  */
 export const ExpensesTable = () => {
+  const { currencyCode } = useCurrentUser();
   const [sorting, setSorting] = React.useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([]);
   const [columnVisibility, setColumnVisibility] = React.useState<VisibilityState>({});
@@ -78,7 +81,7 @@ export const ExpensesTable = () => {
       },
       cell: ({ row }) => {
         const amount = row.getValue('amount') as number;
-        return formatCurrencyWithCode(amount, 'USD');
+        return formatCurrencyWithCode(amount, currencyCode);
       },
     },
     {
@@ -184,7 +187,11 @@ export const ExpensesTable = () => {
               key={category}
               onClick={() => handleCategoryClick(category === 'All' ? '' : category)}
               variant="outline"
-              className={isActive ? 'bg-accent text-white' : ''}
+              className={
+                isActive
+                  ? 'border-primary bg-primary text-primary-foreground hover:bg-primary/80'
+                  : ''
+              }
             >
               {category}
             </Button>
@@ -217,7 +224,7 @@ export const ExpensesTable = () => {
             ))}
           </TableHeader>
           <TableBody>
-            {expenses?.length ? (
+            {table.getRowModel().rows.length ? (
               table.getRowModel().rows.map((row) => (
                 <TableRow key={row.id}>
                   {row.getVisibleCells().map((cell) => (
@@ -231,8 +238,16 @@ export const ExpensesTable = () => {
               ))
             ) : (
               <TableRow>
-                <TableCell colSpan={columns.length} className="text-center">
-                  No results found.
+                <TableCell colSpan={columns.length} className="p-0">
+                  <EmptyState
+                    title={expenses?.length ? 'No results' : 'No expenses yet'}
+                    description={
+                      expenses?.length
+                        ? 'Try adjusting your filters.'
+                        : 'Add an expense to start tracking this month’s spending.'
+                    }
+                    className="border-0 py-6"
+                  />
                 </TableCell>
               </TableRow>
             )}

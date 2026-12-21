@@ -183,28 +183,28 @@ const AmortizationTab = ({ data, state, actions, chart, helpers }: AmortizationT
             <div className="inline-flex items-center gap-2">
               <span
                 className="inline-block h-2 w-6 rounded-sm"
-                style={{ backgroundColor: 'hsl(var(--chart-1))' }}
+                style={{ backgroundColor: 'var(--chart-1)' }}
               />
               <span>Remaining Balance</span>
             </div>
             <div className="inline-flex items-center gap-2">
               <span
                 className="inline-block h-2 w-6 rounded-sm border border-dashed"
-                style={{ borderColor: 'hsl(var(--chart-1))' }}
+                style={{ borderColor: 'var(--chart-1)' }}
               />
               <span>Accelerated Balance (Dashed)</span>
             </div>
             <div className="inline-flex items-center gap-2">
               <span
                 className="inline-block h-2 w-6 rounded-sm"
-                style={{ backgroundColor: 'hsl(var(--chart-4))' }}
+                style={{ backgroundColor: 'var(--chart-4)' }}
               />
               <span>Total Interest Paid</span>
             </div>
             <div className="inline-flex items-center gap-2">
               <span
                 className="inline-block h-2 w-6 rounded-sm border border-dashed"
-                style={{ borderColor: 'hsl(var(--chart-4))' }}
+                style={{ borderColor: 'var(--chart-4)' }}
               />
               <span>Accelerated Total Interest (Dashed)</span>
             </div>

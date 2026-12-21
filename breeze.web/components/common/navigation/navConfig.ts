@@ -12,8 +12,8 @@ import {
   Percent,
   KeyRound,
   Mountain,
+  Landmark,
   ClipboardList,
-  Hammer,
 } from 'lucide-react';
 
 export type RouteNavItem = {
@@ -103,7 +103,7 @@ const retirementIncome: RouteNavItem = {
   icon: KeyRound,
 };
 const retirementLadder: RouteNavItem = {
-  label: 'Ladder',
+  label: 'Ladder Calculator',
   to: '/retirement-ladder',
   title: 'Year-by-year withdrawal ladder with taxes and penalties',
   icon: Mountain,
@@ -127,12 +127,17 @@ export const routeNavItems: ReadonlyArray<RouteNavItem> = [
 ];
 
 // ── Secondary routes: reached via the mobile "More" menu ──
+// Every route must live in `routeNavItems` or `secondaryNavItems` so it is
+// reachable on mobile; `navGroups` only controls the desktop dropdowns.
 
 export const secondaryNavItems: ReadonlyArray<RouteNavItem> = [
   budget,
-  mortgage,
+  debts,
   taxes,
+  retirementIncome,
   retirementLadder,
+  taxPlanning,
+  mortgage,
 ];
 
 // ── Desktop nav bar: standalone links + grouped dropdowns ──
@@ -155,9 +160,9 @@ export const navGroups: ReadonlyArray<NavGroup> = [
     items: [future, goals, taxes, mortgage],
   },
   {
-    label: 'Beta',
-    title: 'Currently WIP',
-    icon: Hammer,
+    label: 'Retirement',
+    title: 'Retirement income, ladders, and tax scenarios',
+    icon: Landmark,
     items: [retirementIncome, retirementLadder, taxPlanning],
   },
 ];

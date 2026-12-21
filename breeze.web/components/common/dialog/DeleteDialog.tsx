@@ -35,7 +35,9 @@ const DeleteDialog = ({ itemType, additionalText, onDelete }: DeleteDialogProps)
     <>
       Are you sure you want to delete this {itemType}? This action cannot be undone.
       {additionalText && (
-        <span className="text-destructive mt-2 block text-center font-bold">{additionalText}</span>
+        <span className="text-destructive mt-2 block text-center font-semibold">
+          {additionalText}
+        </span>
       )}
     </>
   );

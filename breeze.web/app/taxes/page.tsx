@@ -1,7 +1,12 @@
 'use client';
-import { Loader2 } from 'lucide-react';
+import Link from 'next/link';
 
 import { RequireAuth } from '@/components/common/auth/RequireAuth';
+import { EmptyState } from '@/components/common/EmptyState';
+import { PageHeader } from '@/components/common/PageHeader';
+import { PageLoader } from '@/components/common/PageLoader';
+import { PageShell } from '@/components/common/PageShell';
+import { Stat } from '@/components/common/Stat';
 import { useCurrentUser } from '@/lib/providers/CurrentUserProvider';
 import { usePlannerHydration } from '@/features/planning/hooks/usePlannerHydration';
 import { usePlannerState } from '@/features/planning/providers/PlannerStateProvider';
@@ -16,6 +21,7 @@ import { buildBracketLadder } from '@/features/taxes/lib/taxScenario';
 import { WealthByTreatmentBar } from '@/features/taxes/components/WealthByTreatmentBar';
 import { getWealthByTaxTreatment } from '@/features/taxes/lib/wealthByTaxTreatment';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Percent } from 'lucide-react';
 import {
   Select,
   SelectContent,
@@ -81,25 +87,25 @@ function TaxesContent() {
   const wealth = getWealthByTaxTreatment(plannerAccounts);
 
   const loading = !scenario || !waterfall || !taxTables;
+  const filingStatusLabel =
+    filingStatus === 'MFJ'
+      ? 'Married filing jointly'
+      : filingStatus === 'MFS'
+        ? 'Married filing separately'
+        : filingStatus === 'HOH'
+          ? 'Head of household'
+          : 'Single';
+  const deductionLabel = deductionType === 'ITEMIZED' ? 'itemized' : 'standard';
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Taxes</h1>
-        <p className="text-muted-foreground text-sm">
-          Where your household income lands in the federal bracket ladder — and what your pre-tax
-          choices do about it. {taxTables ? `${taxTables.year} brackets · ` : ''}
-          {filingStatus === 'MFJ'
-            ? 'Married filing jointly'
-            : filingStatus === 'MFS'
-              ? 'Married filing separately'
-              : filingStatus === 'HOH'
-                ? 'Head of household'
-                : 'Single'}{' '}
-          · {deductionType === 'ITEMIZED' ? 'itemized' : 'standard'} deduction.
-        </p>
-        <div className="mt-3 flex items-center gap-2">
-          <span className="text-muted-foreground text-xs">Filing status:</span>
+    <PageShell>
+      <PageHeader
+        icon={Percent}
+        title="Taxes"
+        subtitle={`Where your household income lands in the federal bracket ladder — and what your pre-tax choices do about it.${taxTables ? ` ${taxTables.year} brackets ·` : ''} ${filingStatusLabel} · ${deductionLabel} deduction.`}
+      >
+        <div className="flex items-center gap-2">
+          <span className="text-muted-foreground text-xs">Filing status</span>
           <Select value={filingStatus} onValueChange={updateFilingStatus}>
             <SelectTrigger className="h-8 w-56 text-sm">
               <SelectValue />
@@ -112,20 +118,26 @@ function TaxesContent() {
             </SelectContent>
           </Select>
         </div>
-      </div>
+      </PageHeader>
 
       {loading || !baseline || !current ? (
-        <Card>
-          <CardContent className="text-muted-foreground flex items-center gap-2 py-8 text-sm">
-            {plannerPeople.length === 0 ? (
-              <>Add household members on the People page to model your taxes.</>
-            ) : (
+        plannerPeople.length === 0 ? (
+          <EmptyState
+            icon={Percent}
+            title="No household members yet"
+            description={
               <>
-                <Loader2 className="h-4 w-4 animate-spin" /> Loading tax tables…
+                Add household members on the{' '}
+                <Link href="/people" className="text-foreground underline underline-offset-2">
+                  People page
+                </Link>{' '}
+                to model your taxes.
               </>
-            )}
-          </CardContent>
-        </Card>
+            }
+          />
+        ) : (
+          <PageLoader label="Loading tax tables…" />
+        )
       ) : (
         <>
           <Card>
@@ -148,30 +160,22 @@ function TaxesContent() {
                 currencyCode={currencyCode}
               />
               <div className="grid grid-cols-1 gap-4 border-t pt-4 sm:grid-cols-3">
-                <div>
-                  <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
-                    Tax saved per year
-                  </p>
-                  <p className="text-success text-lg font-semibold">
-                    {fc(baseline.totalTax - current.totalTax)}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
-                    Effective rate
-                  </p>
-                  <p className="text-lg font-semibold">
-                    {(baseline.effectiveRate * 100).toFixed(1)}%{' '}
-                    <span className="text-muted-foreground text-sm">→</span>{' '}
-                    {(current.effectiveRate * 100).toFixed(1)}%
-                  </p>
-                </div>
-                <div>
-                  <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
-                    Pre-tax reductions
-                  </p>
-                  <p className="text-lg font-semibold">{fc(current.pretaxReductions)}</p>
-                </div>
+                <Stat
+                  label="Tax saved per year"
+                  value={fc(baseline.totalTax - current.totalTax)}
+                  valueClassName="text-success"
+                />
+                <Stat
+                  label="Effective rate"
+                  value={
+                    <>
+                      {(baseline.effectiveRate * 100).toFixed(1)}%{' '}
+                      <span className="text-muted-foreground text-sm">→</span>{' '}
+                      {(current.effectiveRate * 100).toFixed(1)}%
+                    </>
+                  }
+                />
+                <Stat label="Pre-tax reductions" value={fc(current.pretaxReductions)} />
               </div>
             </CardContent>
           </Card>
@@ -233,6 +237,6 @@ function TaxesContent() {
           </Card>
         </>
       )}
-    </div>
+    </PageShell>
   );
 }

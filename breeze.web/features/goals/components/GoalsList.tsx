@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Progress } from '@/components/ui/progress';
+import { EmptyState } from '@/components/common/EmptyState';
 import { useCurrentUser } from '@/lib/providers/CurrentUserProvider';
 import { usePlannerState } from '@/features/planning/providers/PlannerStateProvider';
 import { isLiabilityAccountType } from '@/features/planning/lib/config';
@@ -35,7 +36,7 @@ function GoalProgressRow({ goal, accounts }: { goal: Goal; accounts: PlannerAcco
   return (
     <div className="mt-1 space-y-0.5">
       <Progress value={percent} className="h-1.5" />
-      <p className="text-muted-foreground text-[10px]">
+      <p className="text-muted-foreground text-xs">
         {formatCurrencyWithCode(saved, currencyCode)} of{' '}
         {formatCurrencyWithCode(target, currencyCode)} ({percent.toFixed(0)}%)
       </p>
@@ -101,12 +102,12 @@ export function GoalsList({ goals }: { goals: Goal[] }) {
         </CardHeader>
         <CardContent>
           {showForm && <GoalForm onCancel={() => setShowForm(false)} />}
-          <div className="flex flex-col items-center justify-center gap-2 py-8 text-center">
-            <Target className="text-muted-foreground size-8" />
-            <p className="text-muted-foreground text-sm">
-              No goals yet. Add your first financial goal to get started.
-            </p>
-          </div>
+          <EmptyState
+            icon={Target}
+            title="No goals yet"
+            description="Add your first financial goal to get started."
+            className="border-0 py-6"
+          />
         </CardContent>
       </Card>
     );

@@ -1,7 +1,10 @@
 'use client';
 import { Suspense, useEffect, useRef } from 'react';
-import { Loader2 } from 'lucide-react';
+import { Users } from 'lucide-react';
 import { RequireAuth } from '@/components/common/auth/RequireAuth';
+import { PageHeader } from '@/components/common/PageHeader';
+import { PageLoader } from '@/components/common/PageLoader';
+import { PageShell } from '@/components/common/PageShell';
 import { useCurrentUser } from '@/lib/providers/CurrentUserProvider';
 import { usePlannerUiState } from '@/features/planning/hooks/usePlannerUiState';
 import { usePlaidConnections, useSyncPlaidConnection } from '@/features/connections/hooks/usePlaid';
@@ -11,13 +14,7 @@ import AccountsCard from '@/features/planning/components/AccountsCard';
 
 export default function AccountsPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="flex items-center justify-center py-12">
-          <Loader2 className="text-muted-foreground mx-auto h-8 w-8 animate-spin" />
-        </div>
-      }
-    >
+    <Suspense fallback={<PageLoader />}>
       <RequireAuth>
         <AccountsContent />
       </RequireAuth>
@@ -47,17 +44,13 @@ function AccountsContent() {
   usePlannerHydration();
 
   return (
-    <div className="mx-auto w-full max-w-[1600px] space-y-6 px-4 pt-16 pb-6 sm:px-6 lg:px-8">
-      {/* Page Header */}
-      <div className="space-y-1">
-        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Accounts</h1>
-        <p className="text-muted-foreground text-sm">Configure your financial accounts</p>
-      </div>
-
-      {/* Configuration Sections */}
-      <div className="space-y-6">
-        <AccountsCard collapsed={collapsedSections['accounts']} />
-      </div>
-    </div>
+    <PageShell>
+      <PageHeader
+        icon={Users}
+        title="Accounts"
+        subtitle="Configure your household's assets and liabilities"
+      />
+      <AccountsCard collapsed={collapsedSections['accounts']} />
+    </PageShell>
   );
 }

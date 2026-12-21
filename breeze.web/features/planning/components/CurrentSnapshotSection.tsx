@@ -1,5 +1,7 @@
 'use client';
 import { InfoTip } from '@/components/common/InfoTip';
+import { SectionHeading } from '@/components/common/SectionHeading';
+import { Stat } from '@/components/common/Stat';
 import { getLiabilityPrincipalMonthly } from '../lib/plannerMath';
 import type { PlannerPerson } from '../types/person';
 import Link from 'next/link';
@@ -76,71 +78,61 @@ export function CurrentSnapshotSection({
       : 0;
 
   return (
-    <div className="space-y-3">
-      <h2 className="text-lg font-semibold">Current Snapshot</h2>
+    <section className="space-y-3">
+      <SectionHeading title="Current Snapshot" />
       <Card className="bg-muted/50">
         <CardContent className="space-y-6 p-4">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
-            <div>
-              <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
-                Income
-              </p>
-              <p className="text-lg font-semibold">
-                {fc(monthlyIncome)}{' '}
-                <span className="text-muted-foreground text-xs font-normal">per month</span>
-              </p>
-              <p className="text-muted-foreground text-xs">({fc(snapshot.grossIncome)} per year)</p>
-            </div>
-            <div>
-              <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
-                Expenses
-              </p>
-              <p className="text-lg font-semibold">
-                {fc(snapshot.monthlyExpenses)}{' '}
-                <span className="text-muted-foreground text-xs font-normal">per month</span>
-              </p>
-              <p className="text-muted-foreground text-xs">({fc(snapshot.annualSpend)} per year)</p>
-            </div>
-            <div>
-              <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
-                Savings
-              </p>
-              <p className="text-lg font-semibold">
-                {fc(monthlySavings)}{' '}
-                <span className="text-muted-foreground text-xs font-normal">per month</span>
-              </p>
-              <p className="text-muted-foreground text-xs">
-                ({fc(yearlySavingsPlanned)} per year · {currentSavingsRate.toFixed(1)}% rate)
-              </p>
-            </div>
-            <div>
-              <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
-                Emergency Fund
-              </p>
-              <p className="text-lg font-semibold">{fc(snapshot.emergencyFundBalance)}</p>
-              <p className="text-muted-foreground text-xs">
-                {snapshot.monthlyExpenses > 0
+            <Stat
+              label="Income"
+              value={
+                <>
+                  {fc(monthlyIncome)}{' '}
+                  <span className="text-muted-foreground text-xs font-normal">per month</span>
+                </>
+              }
+              hint={`(${fc(snapshot.grossIncome)} per year)`}
+            />
+            <Stat
+              label="Expenses"
+              value={
+                <>
+                  {fc(snapshot.monthlyExpenses)}{' '}
+                  <span className="text-muted-foreground text-xs font-normal">per month</span>
+                </>
+              }
+              hint={`(${fc(snapshot.annualSpend)} per year)`}
+            />
+            <Stat
+              label="Savings"
+              value={
+                <>
+                  {fc(monthlySavings)}{' '}
+                  <span className="text-muted-foreground text-xs font-normal">per month</span>
+                </>
+              }
+              hint={`(${fc(yearlySavingsPlanned)} per year · ${currentSavingsRate.toFixed(1)}% rate)`}
+            />
+            <Stat
+              label="Emergency Fund"
+              value={fc(snapshot.emergencyFundBalance)}
+              hint={
+                snapshot.monthlyExpenses > 0
                   ? `(${emergencyFundMonths.toFixed(1)} months of expenses)`
-                  : '(set monthly expenses to measure coverage)'}
-              </p>
-            </div>
-            <div>
-              <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
-                Net Worth
-              </p>
-              <p
-                className={cn(
-                  'text-lg font-semibold',
-                  isPositiveNetWorth ? 'text-success' : 'text-destructive',
-                )}
-              >
-                {isPositiveNetWorth ? '' : '-'}
-                {fc(Math.abs(totalStartingBalance))}
-              </p>
-              <p className="text-muted-foreground text-xs">
-                ({fc(totalAssets)} assets · {fc(totalLiabilities)} liabilities)
-              </p>
-            </div>
+                  : '(set monthly expenses to measure coverage)'
+              }
+            />
+            <Stat
+              label="Net Worth"
+              value={
+                <>
+                  {isPositiveNetWorth ? '' : '-'}
+                  {fc(Math.abs(totalStartingBalance))}
+                </>
+              }
+              valueClassName={isPositiveNetWorth ? 'text-success' : 'text-destructive'}
+              hint={`(${fc(totalAssets)} assets · ${fc(totalLiabilities)} liabilities)`}
+            />
           </div>
 
           <div className="grid grid-cols-1 gap-6 border-t pt-6 lg:grid-cols-2">
@@ -320,6 +312,6 @@ export function CurrentSnapshotSection({
           </div>
         </CardContent>
       </Card>
-    </div>
+    </section>
   );
 }

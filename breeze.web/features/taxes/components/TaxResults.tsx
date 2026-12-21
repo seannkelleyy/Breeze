@@ -1,22 +1,15 @@
 'use client';
-
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { CardLoader } from '@/components/common/CardLoader';
+import { StatCard } from '@/components/common/StatCard';
+import { Card, CardContent } from '@/components/ui/card';
+import { useCurrentUser } from '@/lib/providers/CurrentUserProvider';
+import { formatCurrencyWithCode } from '@/lib/utils';
 import { TaxEstimate } from '@/features/taxes/hooks/useTaxEstimate';
 
 interface TaxResultsProps {
   estimate: TaxEstimate | null | undefined;
   isLoading?: boolean;
 }
-
-const formatCurrency = (value: string | number) => {
-  const num = typeof value === 'string' ? parseFloat(value) : value;
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD',
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(num);
-};
 
 // The API returns rates as fractions (0.1695 = 16.95%).
 const formatPercent = (value: string | number) => {
@@ -25,11 +18,13 @@ const formatPercent = (value: string | number) => {
 };
 
 export const TaxResults = ({ estimate, isLoading = false }: TaxResultsProps) => {
+  const { currencyCode } = useCurrentUser();
+
   if (isLoading) {
     return (
       <Card>
-        <CardContent className="flex items-center justify-center py-12">
-          <div className="text-muted-foreground">Calculating your tax estimate...</div>
+        <CardContent>
+          <CardLoader label="Calculating your tax estimate…" />
         </CardContent>
       </Card>
     );
@@ -38,6 +33,11 @@ export const TaxResults = ({ estimate, isLoading = false }: TaxResultsProps) => 
   if (!estimate) {
     return null;
   }
+
+  const fc = (value: string | number) =>
+    formatCurrencyWithCode(typeof value === 'string' ? parseFloat(value) : value, currencyCode, {
+      maximumFractionDigits: 0,
+    });
 
   const results = [
     { label: 'Taxable Income', value: estimate.taxableIncome, type: 'currency' },
@@ -49,20 +49,11 @@ export const TaxResults = ({ estimate, isLoading = false }: TaxResultsProps) => 
   return (
     <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
       {results.map((result) => (
-        <Card key={result.label}>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-muted-foreground text-sm font-medium">
-              {result.label}
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">
-              {result.type === 'currency'
-                ? formatCurrency(result.value)
-                : formatPercent(result.value)}
-            </div>
-          </CardContent>
-        </Card>
+        <StatCard
+          key={result.label}
+          label={result.label}
+          value={result.type === 'currency' ? fc(result.value) : formatPercent(result.value)}
+        />
       ))}
     </div>
   );

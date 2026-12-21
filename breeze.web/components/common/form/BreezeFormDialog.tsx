@@ -4,6 +4,7 @@ import { FieldValues, UseFormReturn } from 'react-hook-form';
 
 import { Button } from '@/components/ui/button';
 import { DialogFooter } from '@/components/ui/dialog';
+import { ErrorState } from '@/components/common/ErrorState';
 import { BreezeDialog } from '../dialog/BreezeDialog';
 
 interface BreezeFormDialogProps<TFormValues extends FieldValues> {
@@ -65,11 +66,7 @@ export const BreezeFormDialog = <TFormValues extends FieldValues>({
     >
       <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4">
         {inputFields}
-        {submitError ? (
-          <div className="border-destructive/30 bg-destructive/10 text-destructive rounded-md border p-3 text-sm">
-            {submitError}
-          </div>
-        ) : null}
+        {submitError ? <ErrorState title="Could not save" description={submitError} /> : null}
         <DialogFooter
           className={footerClassName ?? 'flex w-full flex-row items-center justify-center gap-2'}
         >

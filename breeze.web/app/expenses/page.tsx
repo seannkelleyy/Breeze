@@ -3,6 +3,8 @@ import { Receipt } from 'lucide-react';
 import { useCurrentUser } from '@/lib/providers/CurrentUserProvider';
 import { RequireAuth } from '@/components/common/auth/RequireAuth';
 import { PageHeader } from '@/components/common/PageHeader';
+import { PageLoader } from '@/components/common/PageLoader';
+import { PageShell } from '@/components/common/PageShell';
 import { useRecurringExpenseManager } from '@/features/recurring/hooks/useRecurringExpenseManager';
 import { ExpensesSummaryCard } from '@/features/recurring/components/ExpensesSummaryCard';
 import { TransactionsCard } from '@/features/expenses/components/TransactionsCard';
@@ -22,7 +24,7 @@ function ExpensesContent() {
     useRecurringExpenseManager();
 
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 pt-24 pb-12">
+    <PageShell>
       <PageHeader
         icon={Receipt}
         title="Monthly Expenses"
@@ -30,7 +32,7 @@ function ExpensesContent() {
       />
 
       {isLoading ? (
-        <div className="text-muted-foreground py-8 text-center text-sm">Loading...</div>
+        <PageLoader />
       ) : (
         <>
           <ExpensesSummaryCard templates={templates} currencyCode={currencyCode} />
@@ -44,6 +46,6 @@ function ExpensesContent() {
           />
         </>
       )}
-    </div>
+    </PageShell>
   );
 }

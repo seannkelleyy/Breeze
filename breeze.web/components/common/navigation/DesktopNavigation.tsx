@@ -9,7 +9,6 @@ import {
 import { NavRouteItem } from './NavItems';
 import {
   navGroups,
-  routeNavItems,
   standaloneNavItems,
   visibleNavGroups,
   visibleNavItems,
@@ -36,7 +35,7 @@ export const DesktopNavigation = () => {
   return (
     <Menubar
       title="navigation"
-      className="fixed top-0 z-10 hidden w-full items-center justify-between rounded-none p-4 backdrop-blur-lg sm:flex"
+      className="bg-background/80 fixed top-0 z-10 hidden w-full items-center justify-between rounded-none p-4 backdrop-blur-lg sm:flex"
     >
       {/* LEFT: logo */}
       <div className="z-10 flex items-center">
@@ -95,6 +94,3 @@ export const DesktopNavigation = () => {
     </Menubar>
   );
 };
-
-// routeNavItems kept referenced for the shared mobile tab list.
-void routeNavItems;

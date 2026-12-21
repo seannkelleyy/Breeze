@@ -16,6 +16,8 @@ import {
 import { ArrowUpDown } from 'lucide-react';
 
 import { useBudgetContext } from '@/features/budget/providers';
+import { useCurrentUser } from '@/lib/providers/CurrentUserProvider';
+import { EmptyState } from '@/components/common/EmptyState';
 import { Category } from '@/features/categories/types';
 import { formatCurrencyWithCode } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
@@ -33,6 +35,7 @@ import { CreateCategoryDialog } from './dialogs/CreateCategoryDialog';
 import { EditCategoryDialog } from './dialogs/EditCategoryDialog';
 
 export const CategoriesTable = () => {
+  const { currencyCode } = useCurrentUser();
   const [sorting, setSorting] = React.useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([]);
   const [columnVisibility, setColumnVisibility] = React.useState<VisibilityState>({});
@@ -67,7 +70,7 @@ export const CategoriesTable = () => {
       ),
       cell: ({ row }) => {
         const amount = Number(row.getValue('allocation')) || 0;
-        return formatCurrencyWithCode(amount, 'USD');
+        return formatCurrencyWithCode(amount, currencyCode);
       },
     },
     {
@@ -84,7 +87,7 @@ export const CategoriesTable = () => {
       ),
       cell: ({ row }) => {
         const amount = Number(row.getValue('currentSpend')) || 0;
-        const formatted = formatCurrencyWithCode(amount, 'USD');
+        const formatted = formatCurrencyWithCode(amount, currencyCode);
         const allocation = Number(row.original.allocation) || 0;
         const overBudget = allocation > 0 && amount > allocation;
         return (
@@ -125,7 +128,7 @@ export const CategoriesTable = () => {
       <div className="mb-2 flex items-center justify-between">
         <CreateCategoryDialog />
         <span className="text-sm font-medium">
-          Total Allocation: {formatCurrencyWithCode(totalAllocation, 'USD')}
+          Total Allocation: {formatCurrencyWithCode(totalAllocation, currencyCode)}
         </span>
       </div>
       <Input
@@ -152,7 +155,7 @@ export const CategoriesTable = () => {
             ))}
           </TableHeader>
           <TableBody>
-            {categories?.length ? (
+            {table.getRowModel().rows.length ? (
               table.getRowModel().rows.map((row) => (
                 <TableRow key={row.id}>
                   {row.getVisibleCells().map((cell) => (
@@ -166,8 +169,16 @@ export const CategoriesTable = () => {
               ))
             ) : (
               <TableRow>
-                <TableCell colSpan={columns.length} className="text-center">
-                  No categories found.
+                <TableCell colSpan={columns.length} className="p-0">
+                  <EmptyState
+                    title={categories?.length ? 'No results' : 'No categories yet'}
+                    description={
+                      categories?.length
+                        ? 'Try adjusting your filters.'
+                        : 'Add a category to start organizing your budget.'
+                    }
+                    className="border-0 py-6"
+                  />
                 </TableCell>
               </TableRow>
             )}

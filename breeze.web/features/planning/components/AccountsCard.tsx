@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Plus } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
+import { EmptyState } from '@/components/common/EmptyState';
 import { useCurrentUser } from '@/lib/providers/CurrentUserProvider';
 import { formatCurrencyWithCode } from '@/lib/utils';
 import { AccountListItem } from './accounts/AccountListItem';
@@ -138,9 +139,11 @@ const AccountsCardInner = ({ collapsed }: { collapsed: boolean }) => {
               />
             ))}
             {filteredAccounts.length === 0 && (
-              <div className="text-muted-foreground rounded-md border p-4 text-sm">
-                No accounts match this filter.
-              </div>
+              <EmptyState
+                title="No accounts match this filter"
+                description="Try another filter or add a new account."
+                className="col-span-full py-6"
+              />
             )}
           </div>
 

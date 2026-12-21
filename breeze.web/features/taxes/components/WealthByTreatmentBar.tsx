@@ -1,12 +1,13 @@
 'use client';
 import { InfoTip } from '@/components/common/InfoTip';
 import { formatCurrencyWithCode } from '@/lib/utils';
+import { chartColorAt } from '@/lib/chartPalette';
 import type { WealthBucket } from '../lib/wealthByTaxTreatment';
 
-const BUCKET_STYLE: Record<string, { bg: string; text: string }> = {
-  pretax: { bg: 'oklch(0.75 0.15 60)', text: 'oklch(0.25 0.05 60)' },
-  roth: { bg: 'oklch(0.72 0.15 155)', text: 'white' },
-  taxable: { bg: 'oklch(0.68 0.12 240)', text: 'white' },
+const BUCKET_COLOR: Record<string, string> = {
+  pretax: chartColorAt(4),
+  roth: chartColorAt(6),
+  taxable: chartColorAt(0),
 };
 
 export function WealthByTreatmentBar({
@@ -27,14 +28,18 @@ export function WealthByTreatmentBar({
     <div className="space-y-3">
       <div className="flex h-9 w-full overflow-hidden rounded-lg border">
         {ordered.map((bucket) => {
-          const style = BUCKET_STYLE[bucket.key];
+          const color = BUCKET_COLOR[bucket.key] ?? chartColorAt(0);
           const widthPct = (bucket.balance / totalInvestment) * 100;
           if (widthPct <= 0) return null;
           return (
             <div
               key={bucket.key}
-              className="flex items-center justify-center text-[10px] font-medium"
-              style={{ width: `${widthPct}%`, backgroundColor: style.bg, color: style.text }}
+              className="flex items-center justify-center text-xs font-medium"
+              style={{
+                width: `${widthPct}%`,
+                backgroundColor: color,
+                color: 'var(--primary-foreground)',
+              }}
               title={`${bucket.label}: ${fc(bucket.balance)} (${(bucket.percent * 100).toFixed(1)}%)`}
             >
               {widthPct >= 8 && `${(bucket.percent * 100).toFixed(0)}%`}
@@ -47,14 +52,14 @@ export function WealthByTreatmentBar({
         {ordered
           .filter((b) => b.balance > 0)
           .map((bucket) => {
-            const style = BUCKET_STYLE[bucket.key];
+            const color = BUCKET_COLOR[bucket.key] ?? chartColorAt(0);
             return (
               <div key={bucket.key} className="space-y-1">
                 <div className="flex flex-wrap items-center justify-between gap-x-3 text-xs">
                   <span className="inline-flex items-center gap-1.5 font-medium">
                     <span
                       className="inline-block h-2 w-3 rounded-sm"
-                      style={{ backgroundColor: style.bg }}
+                      style={{ backgroundColor: color }}
                     />
                     {bucket.label}
                     <span className="text-muted-foreground font-normal">
@@ -68,7 +73,7 @@ export function WealthByTreatmentBar({
                     </span>
                   </span>
                 </div>
-                <div className="text-muted-foreground pl-4 text-[11px]">
+                <div className="text-muted-foreground pl-4 text-xs">
                   {bucket.accounts.map((a) => `${a.name} ${fc(a.amount)}`).join(' · ')}
                 </div>
               </div>

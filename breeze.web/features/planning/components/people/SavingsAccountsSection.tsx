@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { EmptyState } from '@/components/common/EmptyState';
 import { AccountListItem } from '../accounts/AccountListItem';
 import { AccountEditorProvider } from '../accounts/AccountEditorContext';
 import { usePlannerState } from '@/features/planning/providers/PlannerStateProvider';
@@ -87,10 +88,11 @@ function SavingsAccountsSectionInner({ person }: SavingsAccountsSectionProps) {
         decide whose list an account appears under.
       </p>
       {savingsAccounts.length === 0 && (
-        <p className="text-muted-foreground text-xs">
-          No savings accounts for {person.name || 'this person'} yet — add one here, or set them as
-          an owner from the Accounts page.
-        </p>
+        <EmptyState
+          title="No savings accounts yet"
+          description={`Add one for ${person.name || 'this person'} here, or set them as an owner from the Accounts page.`}
+          className="p-4 text-xs"
+        />
       )}
       <div className="space-y-2">
         {savingsAccounts.map((account) => (

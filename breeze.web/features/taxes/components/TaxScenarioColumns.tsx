@@ -10,6 +10,7 @@ import {
   YAxis,
 } from 'recharts';
 import { formatCurrencyWithCode } from '@/lib/utils';
+import { chartColorAt } from '@/lib/chartPalette';
 import { InfoTip } from '@/components/common/InfoTip';
 import { buildBracketLadder, type TaxScenario } from '../lib/taxScenario';
 
@@ -30,13 +31,13 @@ export function TaxScenarioColumns({
       name: 'Just income',
       totalTax: baseline.totalTax,
       effectiveRate: baseline.effectiveRate,
-      fill: 'oklch(0.62 0.19 25)',
+      fill: chartColorAt(8),
     },
     {
       name: 'Your setup today',
       totalTax: current.totalTax,
       effectiveRate: current.effectiveRate,
-      fill: 'oklch(0.72 0.15 155)',
+      fill: chartColorAt(6),
     },
   ];
 

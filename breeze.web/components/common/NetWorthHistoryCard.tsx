@@ -16,10 +16,12 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import BreezeLineChart from '@/components/common/charts/BreezeLineChart';
+import { CardLoader } from '@/components/common/CardLoader';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
+import { EmptyState } from '@/components/common/EmptyState';
 import { FormattedNumberInput } from '@/components/common/form/FormattedNumberInput';
 import { useNetWorthSnapshots } from '@/features/planning/hooks/useNetWorthSnapshots';
-import { cn } from '@/lib/utils';
+import { cn, formatCurrencyWithCode } from '@/lib/utils';
 
 interface NetWorthAccountOption {
   name: string;
@@ -43,12 +45,7 @@ const chartConfig = {
  charted over time, per the roadmap dashboard item.
  */
 export function NetWorthHistoryCard({ userId, currencyCode, accounts }: NetWorthHistoryCardProps) {
-  const fc = (v: number) =>
-    new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: currencyCode,
-      maximumFractionDigits: 0,
-    }).format(v);
+  const fc = (v: number) => formatCurrencyWithCode(v, currencyCode, { maximumFractionDigits: 0 });
   const { snapshots, isLoading, createSnapshot, deleteSnapshot } = useNetWorthSnapshots(userId);
 
   const [showAdd, setShowAdd] = useState(false);
@@ -87,11 +84,13 @@ export function NetWorthHistoryCard({ userId, currencyCode, accounts }: NetWorth
       </CardHeader>
       <CardContent>
         {isLoading ? (
-          <p className="text-muted-foreground py-6 text-center text-sm">Loading...</p>
+          <CardLoader label="Loading snapshots…" />
         ) : chartData.length === 0 ? (
-          <p className="text-muted-foreground rounded-md border border-dashed py-8 text-center text-sm">
-            No snapshots yet — add one now, or come back after big changes to watch the trend.
-          </p>
+          <EmptyState
+            icon={TrendingUp}
+            title="No snapshots yet"
+            description="Capture a snapshot now, or come back after big changes to watch the trend."
+          />
         ) : (
           <BreezeLineChart
             config={chartConfig}
@@ -202,12 +201,7 @@ function AddSnapshotDialog({
     items?: { label: string; amount: number; kind: 'ASSET' | 'LIABILITY' }[];
   }) => Promise<void>;
 }) {
-  const fc = (v: number) =>
-    new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: currencyCode,
-      maximumFractionDigits: 0,
-    }).format(v);
+  const fc = (v: number) => formatCurrencyWithCode(v, currencyCode, { maximumFractionDigits: 0 });
   const [snapshotDate, setSnapshotDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [mode, setMode] = useState<'totals' | 'breakdown'>(
     accounts.length > 0 ? 'breakdown' : 'totals',
@@ -290,7 +284,7 @@ function AddSnapshotDialog({
                 <div key={`${item.label}-${i}`} className="flex items-center gap-2">
                   <span
                     className={cn(
-                      'w-16 shrink-0 text-[10px] font-medium',
+                      'w-16 shrink-0 text-xs font-medium',
                       item.kind === 'ASSET' ? 'text-success' : 'text-destructive',
                     )}
                   >

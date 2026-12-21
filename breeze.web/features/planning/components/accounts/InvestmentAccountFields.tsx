@@ -144,7 +144,7 @@ const InvestmentAccountFields = ({
               maxFractionDigits={2}
             />
             {isUsingIrsMaxContribution && (
-              <p className="text-success text-[11px]">Using IRS max contribution</p>
+              <p className="text-success text-xs">Using IRS max contribution</p>
             )}
           </div>
         </div>

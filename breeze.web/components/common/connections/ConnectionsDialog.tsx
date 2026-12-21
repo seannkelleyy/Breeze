@@ -12,9 +12,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { CheckCircle2, LinkIcon, RotateCw, Trash2, Loader2 } from 'lucide-react';
+import { CheckCircle2, LinkIcon, RotateCw, Trash2 } from 'lucide-react';
 import { PlaidLinkButton } from './PlaidLinkButton';
 import { useCurrentUser } from '@/lib/providers/CurrentUserProvider';
+import { formatCurrencyWithCode } from '@/lib/utils';
+import { CardLoader } from '@/components/common/CardLoader';
+import { EmptyState } from '@/components/common/EmptyState';
+import { ErrorState } from '@/components/common/ErrorState';
 import { useAssets, useLiabilities } from '@/features/assets/hooks';
 import {
   usePlaidConnections,
@@ -27,11 +31,7 @@ const formatBalance = (balance: string | null, currency: string | null) => {
   if (!balance) return '—';
   const num = Number(balance);
   if (Number.isNaN(num)) return balance;
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: currency || 'USD',
-    maximumFractionDigits: 2,
-  }).format(num);
+  return formatCurrencyWithCode(num, currency || 'USD', { maximumFractionDigits: 2 });
 };
 
 const LinkedPlannerAccounts = ({ plaidAccountId }: { plaidAccountId: string }) => {
@@ -65,16 +65,17 @@ const ConnectionAccounts = ({ connectionId }: { connectionId: string }) => {
   const { data: accounts, isLoading } = usePlaidAccounts(connectionId);
 
   if (isLoading) {
-    return (
-      <div className="text-muted-foreground flex items-center gap-2 py-2 text-sm">
-        <Loader2 className="h-3 w-3 animate-spin" />
-        Loading accounts...
-      </div>
-    );
+    return <CardLoader label="Loading accounts…" className="py-2" />;
   }
 
   if (!accounts || accounts.length === 0) {
-    return <p className="text-muted-foreground text-sm">No accounts found. Try syncing.</p>;
+    return (
+      <EmptyState
+        title="No accounts found"
+        description="Try syncing this connection."
+        className="py-4"
+      />
+    );
   }
 
   return (
@@ -152,11 +153,7 @@ export function ConnectionsDialog({
         )}
 
         {syncStatus === 'error' && (
-          <div className="border-destructive/30 bg-destructive/10 rounded-lg border p-4">
-            <div className="text-destructive flex items-center gap-2">
-              <span>Failed to sync accounts. Please try again.</span>
-            </div>
-          </div>
+          <ErrorState title="Failed to sync accounts" description="Please try again." />
         )}
 
         <Card>
@@ -173,8 +170,8 @@ export function ConnectionsDialog({
 
         {isLoading ? (
           <Card>
-            <CardContent className="flex items-center justify-center py-12">
-              <Loader2 className="text-muted-foreground h-6 w-6 animate-spin" />
+            <CardContent>
+              <CardLoader label="Loading connections…" className="py-6" />
             </CardContent>
           </Card>
         ) : connectionList.length > 0 ? (
@@ -221,12 +218,12 @@ export function ConnectionsDialog({
           </div>
         ) : (
           <Card>
-            <CardContent className="flex flex-col items-center justify-center py-12 text-center">
-              <LinkIcon className="text-muted-foreground mb-4 h-12 w-12 opacity-50" />
-              <p className="text-muted-foreground">No connected accounts yet</p>
-              <p className="text-muted-foreground mt-1 text-sm">
-                Connect your first account to get started
-              </p>
+            <CardContent>
+              <EmptyState
+                icon={LinkIcon}
+                title="No connected accounts yet"
+                description="Connect your first account to get started."
+              />
             </CardContent>
           </Card>
         )}

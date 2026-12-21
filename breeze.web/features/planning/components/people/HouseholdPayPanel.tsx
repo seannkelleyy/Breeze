@@ -106,7 +106,7 @@ function Term({
 }
 
 function Operator({ children }: { children: string }) {
-  return <span className="text-muted-foreground self-center text-2xl font-light">{children}</span>;
+  return <span className="text-muted-foreground self-center text-2xl font-normal">{children}</span>;
 }
 
 /** Month-view calendar marking each person's take-home payday and amount. */
@@ -174,7 +174,7 @@ export function PaydayCalendar({ people, accounts, withholdings, currencyCode }:
           {WEEKDAY_HEADERS.map((d) => (
             <p
               key={d}
-              className="text-muted-foreground pb-1 text-center text-[10px] font-medium uppercase"
+              className="text-muted-foreground pb-1 text-center text-xs font-medium uppercase"
             >
               {d}
             </p>
@@ -208,7 +208,7 @@ export function PaydayCalendar({ people, accounts, withholdings, currencyCode }:
                   {entries.slice(0, 2).map((entry, i) => (
                     <div
                       key={`${entry.person.id}-${i}`}
-                      className="bg-success/10 text-success rounded px-1 py-0.5 text-[10px] leading-tight"
+                      className="bg-success/10 text-success rounded px-1 py-0.5 text-xs leading-tight"
                     >
                       <span className="block truncate font-medium">
                         {entry.person.name || 'Unnamed'}
@@ -217,7 +217,7 @@ export function PaydayCalendar({ people, accounts, withholdings, currencyCode }:
                     </div>
                   ))}
                   {entries.length > 2 && (
-                    <p className="text-muted-foreground text-[10px]">+{entries.length - 2} more</p>
+                    <p className="text-muted-foreground text-xs">+{entries.length - 2} more</p>
                   )}
                 </div>
               </div>

@@ -10,6 +10,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { useCurrentUser } from '@/lib/providers/CurrentUserProvider';
+import { formatCurrencyWithCode } from '@/lib/utils';
 import { usePlaidConnections, usePlaidAccounts } from '@/features/connections/hooks/usePlaid';
 import {
   useLinkAssetToPlaidAccount,
@@ -33,7 +34,7 @@ export const PlaidAccountLinker = ({
   isLiability,
   plaidAccountId,
 }: PlaidAccountLinkerProps) => {
-  const { userId } = useCurrentUser();
+  const { userId, currencyCode } = useCurrentUser();
   const { data: connections, isLoading: connectionsLoading } = usePlaidConnections(userId);
   const [selectedConnectionId, setSelectedConnectionId] = useState<string | null>(() => {
     return connections?.[0]?.id ?? null;
@@ -149,7 +150,7 @@ export const PlaidAccountLinker = ({
         <p className="text-muted-foreground text-xs">
           Linked to: {linkedAccount.name}
           {linkedAccount.currentBalance &&
-            ` — $${Number(linkedAccount.currentBalance).toLocaleString()}`}
+            ` — ${formatCurrencyWithCode(Number(linkedAccount.currentBalance), currencyCode, { maximumFractionDigits: 0 })}`}
         </p>
       )}
     </div>

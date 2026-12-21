@@ -18,6 +18,10 @@ vi.mock('@/features/expenses/components/dialogs/EditExpenseDialog', () => ({
   EditExpenseDialog: ({ children }: { children: ReactNode }) => <>{children}</>,
 }));
 
+vi.mock('@/lib/providers/CurrentUserProvider', () => ({
+  useCurrentUser: () => ({ currencyCode: 'USD' }),
+}));
+
 import { ExpensesTable } from '../ExpenseTable';
 
 const category = (overrides: Partial<Category> = {}): Category => ({
@@ -188,6 +192,6 @@ describe('ExpensesTable', () => {
   it('shows an empty state when there are no expenses', () => {
     render(<ExpensesTable />);
 
-    expect(tableBody().getByText('No results found.')).toBeInTheDocument();
+    expect(tableBody().getByText('No expenses yet')).toBeInTheDocument();
   });
 });

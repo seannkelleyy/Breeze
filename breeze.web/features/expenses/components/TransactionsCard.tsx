@@ -12,7 +12,9 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
+import { CardLoader } from '@/components/common/CardLoader';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
+import { EmptyState } from '@/components/common/EmptyState';
 import { useConnectionsDialog } from '@/components/common/connections/ConnectionsDialogProvider';
 import { useTransactions } from '@/features/expenses/hooks/useTransactions';
 
@@ -57,19 +59,19 @@ export function TransactionsCard({ currencyCode }: TransactionsCardProps) {
       </CardHeader>
       <CardContent className="space-y-2">
         {isLoading ? (
-          <p className="text-muted-foreground py-4 text-center text-sm">Loading...</p>
+          <CardLoader label="Loading transactions…" />
         ) : sorted.length === 0 ? (
-          <p className="text-muted-foreground rounded-md border border-dashed py-6 text-center text-sm">
-            No transactions yet. Connect accounts in{' '}
-            <button
-              type="button"
-              onClick={openConnections}
-              className="underline underline-offset-2"
-            >
-              Bank Connections
-            </button>{' '}
-            — balances and transactions sync on every visit.
-          </p>
+          <EmptyState
+            icon={Landmark}
+            title="No transactions yet"
+            description="Connect your bank accounts to sync balances and transactions automatically."
+            action={
+              <Button variant="outline" size="sm" onClick={openConnections}>
+                Bank Connections
+              </Button>
+            }
+            className="py-6"
+          />
         ) : (
           sorted.map((t) => (
             <div
@@ -83,12 +85,12 @@ export function TransactionsCard({ currencyCode }: TransactionsCardProps) {
                 <div className="flex items-center gap-2">
                   <span className="truncate text-sm font-medium">{t.name || 'Unknown'}</span>
                   {t.pending && (
-                    <Badge variant="outline" className="text-[10px]">
+                    <Badge variant="outline" className="text-xs">
                       Pending
                     </Badge>
                   )}
                   {t.plaidTransactionId === null && (
-                    <Badge variant="secondary" className="text-[10px]">
+                    <Badge variant="secondary" className="text-xs">
                       Manual
                     </Badge>
                   )}
@@ -125,8 +127,10 @@ export function TransactionsCard({ currencyCode }: TransactionsCardProps) {
               <Button
                 variant="ghost"
                 size="icon"
-                className="text-destructive size-7 cursor-pointer"
+                className="text-muted-foreground hover:text-destructive size-7 cursor-pointer"
                 onClick={() => setDeletingId(t.id)}
+                aria-label={`Delete transaction ${t.name || 'Unknown'}`}
+                title="Delete"
               >
                 <Trash2 className="size-3.5" />
               </Button>

@@ -1,17 +1,12 @@
 'use client';
 import { AlertCircle, CheckCircle2 } from 'lucide-react';
+import { CardLoader } from '@/components/common/CardLoader';
+import { ErrorState } from '@/components/common/ErrorState';
+import { StatCard } from '@/components/common/StatCard';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { useCurrentUser } from '@/lib/providers/CurrentUserProvider';
+import { formatCurrencyWithCode } from '@/lib/utils';
 import type { RetirementLadderProjection } from '@/features/retirement-ladder/hooks/useRetirementLadder';
-
-const formatCurrency = (value: string | number) => {
-  const num = typeof value === 'string' ? parseFloat(value) : value;
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD',
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  }).format(num);
-};
 
 export function LadderResults({
   data,
@@ -22,6 +17,11 @@ export function LadderResults({
   isPending: boolean;
   error: Error | null;
 }) {
+  const { currencyCode } = useCurrentUser();
+  const fc = (value: string | number) =>
+    formatCurrencyWithCode(typeof value === 'string' ? parseFloat(value) : value, currencyCode, {
+      maximumFractionDigits: 0,
+    });
   const isSustainable = data?.isSustainable || false;
 
   return (
@@ -37,21 +37,19 @@ export function LadderResults({
             }
           >
             <CardHeader className="pb-2">
-              <CardTitle className="text-muted-foreground text-sm font-medium">
-                Sustainability
-              </CardTitle>
+              <CardDescription>Sustainability</CardDescription>
             </CardHeader>
             <CardContent>
               <div className="flex items-center gap-2">
                 {isSustainable ? (
                   <>
                     <CheckCircle2 className="text-success h-5 w-5" />
-                    <span className="text-success font-bold">Sustainable</span>
+                    <span className="text-success font-semibold">Sustainable</span>
                   </>
                 ) : (
                   <>
                     <AlertCircle className="text-destructive h-5 w-5" />
-                    <span className="text-destructive font-bold">
+                    <span className="text-destructive font-semibold">
                       Depleted at age {data.projectedDepletionAge}
                     </span>
                   </>
@@ -60,37 +58,26 @@ export function LadderResults({
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-muted-foreground text-sm font-medium">
-                Total Years in Projection
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{data.projectedSteps?.length || 0} years</div>
-            </CardContent>
-          </Card>
+          <StatCard
+            label="Total Years in Projection"
+            value={`${data.projectedSteps?.length || 0} years`}
+          />
         </div>
       )}
 
       {/* Error State */}
       {error && (
-        <div className="border-destructive/30 bg-destructive/10 rounded-lg border p-4">
-          <div className="text-destructive flex items-center gap-2">
-            <AlertCircle className="h-4 w-4" />
-            <span>
-              Failed to calculate ladder.{' '}
-              {error?.message || 'Please check your inputs and try again.'}
-            </span>
-          </div>
-        </div>
+        <ErrorState
+          title="Failed to calculate ladder"
+          description={error.message || 'Please check your inputs and try again.'}
+        />
       )}
 
       {/* Loading State */}
       {isPending && (
         <Card>
-          <CardContent className="flex items-center justify-center py-8">
-            <p className="text-muted-foreground">Calculating your retirement ladder...</p>
+          <CardContent>
+            <CardLoader label="Calculating your retirement ladder…" />
           </CardContent>
         </Card>
       )}
@@ -124,21 +111,15 @@ export function LadderResults({
                     <tr key={idx} className="hover:bg-muted/50 border-b">
                       <td className="p-2">{step.year}</td>
                       <td className="p-2 text-right">{step.age}</td>
-                      <td className="p-2 text-right font-mono">
-                        {formatCurrency(step.withdrawalAmount)}
-                      </td>
-                      <td className="p-2 text-right font-mono">
-                        {formatCurrency(step.taxableWithdrawal)}
-                      </td>
+                      <td className="p-2 text-right font-mono">{fc(step.withdrawalAmount)}</td>
+                      <td className="p-2 text-right font-mono">{fc(step.taxableWithdrawal)}</td>
                       <td className="text-destructive p-2 text-right font-mono">
-                        {formatCurrency(step.estimatedIncomeTax)}
+                        {fc(step.estimatedIncomeTax)}
                       </td>
                       <td className="text-success p-2 text-right font-mono">
-                        {formatCurrency(step.netWithdrawal)}
+                        {fc(step.netWithdrawal)}
                       </td>
-                      <td className="p-2 text-right font-mono">
-                        {formatCurrency(step.remainingBalance)}
-                      </td>
+                      <td className="p-2 text-right font-mono">{fc(step.remainingBalance)}</td>
                       <td className="p-2 text-center">{step.isAccessible ? '✓' : '✗'}</td>
                     </tr>
                   ))}

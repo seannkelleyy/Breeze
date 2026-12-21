@@ -56,7 +56,7 @@ export function ReimbursementsCard({ reimbursements }: { reimbursements: HsaReim
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-[140px_160px_1fr_auto]">
+        <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2 lg:grid-cols-[140px_160px_1fr_auto]">
           <div className="space-y-1">
             <Label>Date</Label>
             <Input

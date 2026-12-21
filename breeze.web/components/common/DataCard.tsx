@@ -61,11 +61,7 @@ export function DataCard({
               </>
             )}
             {badges.map((badge, i) => (
-              <Badge
-                key={i}
-                variant={badge.variant ?? 'secondary'}
-                className="shrink-0 text-[10px]"
-              >
+              <Badge key={i} variant={badge.variant ?? 'secondary'} className="shrink-0 text-xs">
                 {badge.label}
               </Badge>
             ))}
@@ -80,23 +76,32 @@ export function DataCard({
             </div>
           )}
           {updatedAt && (
-            <p className="text-muted-foreground mt-0.5 text-[10px]">
+            <p className="text-muted-foreground mt-0.5 text-xs">
               Updated {formatTimeAgo(updatedAt)}
             </p>
           )}
         </div>
         <div className="flex items-center gap-1">
           {onEdit && (
-            <Button variant="ghost" size="icon" className="size-8 cursor-pointer" onClick={onEdit}>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="text-muted-foreground hover:text-foreground size-8 cursor-pointer"
+              onClick={onEdit}
+              aria-label={`Edit ${name || 'item'}`}
+              title="Edit"
+            >
               <Pencil className="size-3.5" />
             </Button>
           )}
           {onDelete && canDelete && (
             <Button
-              variant="destructive"
+              variant="ghost"
               size="icon"
-              className="size-8 cursor-pointer"
+              className="text-muted-foreground hover:text-destructive size-8 cursor-pointer"
               onClick={onDelete}
+              aria-label={`Delete ${name || 'item'}`}
+              title="Delete"
             >
               <Trash2 className="size-3.5" />
             </Button>

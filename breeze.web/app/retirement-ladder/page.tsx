@@ -1,7 +1,10 @@
 'use client';
 
 import { useState } from 'react';
+import { Mountain } from 'lucide-react';
 import { useRetirementLadder } from '@/features/retirement-ladder/hooks/useRetirementLadder';
+import { PageHeader } from '@/components/common/PageHeader';
+import { PageShell } from '@/components/common/PageShell';
 import {
   LadderForm,
   type LadderFormInputs,
@@ -48,18 +51,17 @@ const RetirementLadder = () => {
   };
 
   return (
-    <div className="container mx-auto space-y-6 py-8">
-      <div>
-        <h1 className="text-3xl font-bold">Retirement Ladder Calculator</h1>
-        <p className="text-muted-foreground mt-1">
-          Project your retirement withdrawals and tax efficiency over time
-        </p>
-      </div>
+    <PageShell>
+      <PageHeader
+        icon={Mountain}
+        title="Retirement Ladder Calculator"
+        subtitle="Project your retirement withdrawals and tax efficiency over time"
+      />
 
       <LadderForm inputs={formInputs} onChange={handleInputChange} />
 
       <LadderResults data={ladderData} isPending={isPending} error={error} />
-    </div>
+    </PageShell>
   );
 };
 

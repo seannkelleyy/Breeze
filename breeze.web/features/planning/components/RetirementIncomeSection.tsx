@@ -11,6 +11,7 @@ import {
   YAxis,
 } from 'recharts';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Stat } from '@/components/common/Stat';
 import { Clock } from 'lucide-react';
 import { useCurrentUser } from '@/lib/providers/CurrentUserProvider';
 import type { WithdrawalRow } from '../types/projection';
@@ -72,36 +73,26 @@ const RetirementIncomeSection = ({ rows, projectionEndAge }: RetirementIncomeSec
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <div className="rounded-md border px-3 py-2">
-            <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
-              Penalty exposure
-            </p>
-            <p
-              className={
-                plan.totalPenaltyExposure > 0
-                  ? 'text-warning text-lg font-semibold'
-                  : 'text-lg font-semibold'
-              }
-            >
-              {fc(plan.totalPenaltyExposure)}
-            </p>
-          </div>
-          <div className="rounded-md border px-3 py-2">
-            <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
-              First unfunded year
-            </p>
-            <p className="text-lg font-semibold">
-              {plan.firstShortfallAge === null
+          <Stat
+            label="Penalty exposure"
+            value={fc(plan.totalPenaltyExposure)}
+            className="rounded-md border px-3 py-2"
+            valueClassName={plan.totalPenaltyExposure > 0 ? 'text-warning' : undefined}
+          />
+          <Stat
+            label="First unfunded year"
+            value={
+              plan.firstShortfallAge === null
                 ? 'None — funded through ' + projectionEndAge
-                : `Age ${plan.firstShortfallAge}`}
-            </p>
-          </div>
-          <div className="rounded-md border px-3 py-2">
-            <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
-              Portfolio left at {projectionEndAge}
-            </p>
-            <p className="text-lg font-semibold">{fc(plan.endingPortfolioBalance)}</p>
-          </div>
+                : `Age ${plan.firstShortfallAge}`
+            }
+            className="rounded-md border px-3 py-2"
+          />
+          <Stat
+            label={`Portfolio left at ${projectionEndAge}`}
+            value={fc(plan.endingPortfolioBalance)}
+            className="rounded-md border px-3 py-2"
+          />
         </div>
 
         <div className="h-[280px] w-full">

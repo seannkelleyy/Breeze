@@ -29,13 +29,13 @@ export const MobileNavigation = () => {
   return (
     <>
       {/* Top bar — logo + auth only */}
-      <div className="fixed top-0 z-10 flex w-full items-center justify-between border-none bg-white/2 px-4 backdrop-blur-lg sm:hidden">
+      <div className="bg-background/80 fixed top-0 z-10 flex w-full items-center justify-between px-4 py-2 backdrop-blur-lg sm:hidden">
         <Image className="dark:invert" src="/b.svg" alt="Breeze" width={36} height={36} />
         <UserMenu />
       </div>
 
       {/* Bottom tab bar */}
-      <nav className="bg-background/80 fixed bottom-0 z-10 flex w-full items-center justify-around border-t backdrop-blur-lg sm:hidden">
+      <nav className="bg-background/90 fixed bottom-0 z-10 flex w-full items-center justify-around border-t pb-[env(safe-area-inset-bottom)] backdrop-blur-lg sm:hidden">
         {tabs.map((tab) => {
           const active = isActive(tab.to);
           return (
@@ -44,13 +44,13 @@ export const MobileNavigation = () => {
               href={tab.to}
               className={cn(
                 'flex flex-1 flex-col items-center gap-0.5 py-2 text-xs transition-colors',
-                active ? 'text-primary-foreground' : 'text-muted-foreground',
+                active ? 'text-primary font-medium' : 'text-muted-foreground',
               )}
             >
               <div
                 className={cn(
                   'flex size-8 items-center justify-center rounded-full transition-colors',
-                  active && 'bg-primary',
+                  active && 'bg-primary text-primary-foreground',
                 )}
               >
                 <tab.icon className="h-5 w-5" />
@@ -60,7 +60,7 @@ export const MobileNavigation = () => {
           );
         })}
 
-        {/* More — secondary routes (Budget, Mortgage, Connections, Taxes) */}
+        {/* More — secondary routes (Budget, Debts, Taxes, retirement, estimator, mortgage) */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <button
@@ -68,14 +68,14 @@ export const MobileNavigation = () => {
               className={cn(
                 'flex flex-1 flex-col items-center gap-0.5 py-2 text-xs transition-colors',
                 more.some((item) => isActive(item.to))
-                  ? 'text-primary-foreground'
+                  ? 'text-primary font-medium'
                   : 'text-muted-foreground',
               )}
             >
               <div
                 className={cn(
                   'flex size-8 items-center justify-center rounded-full transition-colors',
-                  more.some((item) => isActive(item.to)) && 'bg-primary',
+                  more.some((item) => isActive(item.to)) && 'bg-primary text-primary-foreground',
                 )}
               >
                 <MoreHorizontal className="h-5 w-5" />

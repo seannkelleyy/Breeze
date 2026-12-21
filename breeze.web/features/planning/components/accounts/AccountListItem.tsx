@@ -377,22 +377,22 @@ export function AccountListItem({
             <div className="mt-1 flex flex-wrap items-center gap-1.5">
               <Badge
                 variant={isLiability ? 'destructive' : 'secondary'}
-                className="shrink-0 text-[10px]"
+                className="shrink-0 text-xs"
               >
                 {isLiability ? 'Liability' : 'Asset'}
               </Badge>
-              <Badge variant="secondary" className="shrink-0 text-[10px]">
+              <Badge variant="secondary" className="shrink-0 text-xs">
                 {typeLabel}
               </Badge>
               {ownerPersons.map((p) => (
-                <Badge key={p.id} variant="default" className="shrink-0 text-[10px]">
+                <Badge key={p.id} variant="default" className="shrink-0 text-xs">
                   {p.name || 'Unnamed'}
                 </Badge>
               ))}
               {!isLiability && TAX_ADVANTAGED_ACCOUNT_TYPES.has(account.accountType) && (
                 <Badge
                   variant={taxTreatmentLabel(account) === 'Roth' ? 'default' : 'secondary'}
-                  className="shrink-0 text-[10px]"
+                  className="shrink-0 text-xs"
                 >
                   {taxTreatmentLabel(account)}
                 </Badge>
@@ -400,13 +400,13 @@ export function AccountListItem({
               {isUsingIrsMaxContribution && (
                 <Badge
                   variant="default"
-                  className="bg-success text-success-foreground shrink-0 text-[10px]"
+                  className="bg-success text-success-foreground shrink-0 text-xs"
                 >
                   Maxed Out
                 </Badge>
               )}
               {isOverIrsLimit && (
-                <Badge variant="destructive" className="shrink-0 text-[10px]">
+                <Badge variant="destructive" className="shrink-0 text-xs">
                   Over Limit
                 </Badge>
               )}
@@ -419,7 +419,7 @@ export function AccountListItem({
               </p>
             )}
             {account.updatedAt && (
-              <p className="text-muted-foreground mt-0.5 text-[10px]">
+              <p className="text-muted-foreground mt-0.5 text-xs">
                 Updated {formatTimeAgo(account.updatedAt)}
               </p>
             )}

@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
+import { EmptyState } from '@/components/common/EmptyState';
 import { FormattedNumberInput } from '@/components/common/form/FormattedNumberInput';
 import { useCurrentUser } from '@/lib/providers/CurrentUserProvider';
 import {
@@ -65,7 +66,7 @@ export function HsaLadderCard({ receipts }: { receipts: HsaReceipt[] }) {
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-[140px_1fr_160px_auto]">
+        <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2 lg:grid-cols-[140px_1fr_160px_auto]">
           <div className="space-y-1">
             <Label>Incurred on</Label>
             <Input type="date" value={incurredOn} onChange={(e) => setIncurredOn(e.target.value)} />
@@ -89,9 +90,12 @@ export function HsaLadderCard({ receipts }: { receipts: HsaReceipt[] }) {
         {error && <p className="text-destructive text-sm">{error}</p>}
 
         {receipts.length === 0 ? (
-          <p className="text-muted-foreground py-4 text-center text-sm">
-            No receipts saved yet — add your first out-of-pocket expense above.
-          </p>
+          <EmptyState
+            icon={Receipt}
+            title="No receipts yet"
+            description="Add your first out-of-pocket medical expense above."
+            className="py-6"
+          />
         ) : (
           <div className="space-y-4">
             {byYear.map(([year, yearReceipts]) => (

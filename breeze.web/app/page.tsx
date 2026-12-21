@@ -6,11 +6,15 @@ import { useCurrentUser } from '@/lib/providers/CurrentUserProvider';
 import { useDashboardSummary } from './_hooks/useDashboardSummary';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { EmptyState } from '@/components/common/EmptyState';
 import { PageHeader } from '@/components/common/PageHeader';
+import { PageLoader } from '@/components/common/PageLoader';
+import { PageShell } from '@/components/common/PageShell';
 import { Progress } from '@/components/ui/progress';
 import { SignUpButton } from '@clerk/react';
 import BreezeAuthButton from '@/components/common/auth/BreezeAuthButton';
 import { AccountLoadError } from '@/components/common/auth/AccountLoadError';
+import { formatCurrencyWithCode } from '@/lib/utils';
 import {
   LayoutDashboard,
   TrendingUp,
@@ -22,7 +26,6 @@ import {
   CheckCircle2,
   Circle,
   ListChecks,
-  Loader2,
   Home,
   LinkIcon,
 } from 'lucide-react';
@@ -64,13 +67,7 @@ const quickLinks = [
 
 export default function DashboardPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="flex items-center justify-center py-12">
-          <Loader2 className="text-muted-foreground mx-auto h-8 w-8 animate-spin" />
-        </div>
-      }
-    >
+    <Suspense fallback={<PageLoader />}>
       <DashboardContent />
     </Suspense>
   );
@@ -92,12 +89,8 @@ function DashboardContent() {
   const { openConnections } = useConnectionsDialog();
   const { data } = useDashboardSummary();
 
-  const formatCurrency = (value: number) =>
-    new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: currencyCode,
-      maximumFractionDigits: 0,
-    }).format(value);
+  const fc = (value: number) =>
+    formatCurrencyWithCode(value, currencyCode, { maximumFractionDigits: 0 });
 
   const [expandedCard, setExpandedCard] = useState<string | null>(null);
 
@@ -137,7 +130,7 @@ function DashboardContent() {
   };
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 pt-24 pb-12">
+    <PageShell>
       <PageHeader
         icon={LayoutDashboard}
         title={`Welcome, ${user?.firstName ?? 'there'}`}
@@ -148,7 +141,9 @@ function DashboardContent() {
         <Card>
           <CardHeader className="pb-2">
             <CardDescription>Net Worth</CardDescription>
-            <CardTitle className="text-3xl">{data ? formatCurrency(data.netWorth) : '—'}</CardTitle>
+            <CardTitle className="text-2xl font-semibold tracking-tight">
+              {data ? fc(data.netWorth) : '—'}
+            </CardTitle>
           </CardHeader>
           <CardContent>
             <p className="text-muted-foreground text-sm">
@@ -170,7 +165,7 @@ function DashboardContent() {
                   </Link>
                 </>
               ) : (
-                'Loading...'
+                'Loading…'
               )}
             </p>
           </CardContent>
@@ -185,8 +180,8 @@ function DashboardContent() {
               <ArrowUpRight className="text-success size-4" />
               Total Assets
             </CardDescription>
-            <CardTitle className="text-3xl">
-              {data ? formatCurrency(data.totalAssets) : '—'}
+            <CardTitle className="text-2xl font-semibold tracking-tight">
+              {data ? fc(data.totalAssets) : '—'}
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -195,13 +190,13 @@ function DashboardContent() {
                 {Object.entries(data.assetsByType).map(([type, amount]) => (
                   <div key={type} className="flex justify-between text-sm">
                     <span className="text-muted-foreground">{type.replace(/-/g, ' ')}</span>
-                    <span>{formatCurrency(amount as number)}</span>
+                    <span>{fc(amount as number)}</span>
                   </div>
                 ))}
               </div>
             ) : (
               <p className="text-muted-foreground text-sm">
-                {data ? `Across ${Object.keys(data.assetsByType).length} types` : 'Loading...'}
+                {data ? `Across ${Object.keys(data.assetsByType).length} types` : 'Loading…'}
               </p>
             )}
           </CardContent>
@@ -216,8 +211,8 @@ function DashboardContent() {
               <ArrowDownRight className="text-destructive size-4" />
               Total Liabilities
             </CardDescription>
-            <CardTitle className="text-3xl">
-              {data ? formatCurrency(data.totalLiabilities) : '—'}
+            <CardTitle className="text-2xl font-semibold tracking-tight">
+              {data ? fc(data.totalLiabilities) : '—'}
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -226,13 +221,13 @@ function DashboardContent() {
                 {Object.entries(data.liabilitiesByType).map(([type, amount]) => (
                   <div key={type} className="flex justify-between text-sm">
                     <span className="text-muted-foreground">{type.replace(/-/g, ' ')}</span>
-                    <span>{formatCurrency(amount as number)}</span>
+                    <span>{fc(amount as number)}</span>
                   </div>
                 ))}
               </div>
             ) : (
               <p className="text-muted-foreground text-sm">
-                {data ? `Across ${Object.keys(data.liabilitiesByType).length} types` : 'Loading...'}
+                {data ? `Across ${Object.keys(data.liabilitiesByType).length} types` : 'Loading…'}
               </p>
             )}
           </CardContent>
@@ -351,15 +346,19 @@ function DashboardContent() {
             </CardHeader>
             <CardContent>
               {data.regularGoals.length === 0 ? (
-                <div className="flex flex-col items-center gap-2 py-4 text-center">
-                  <Target className="text-muted-foreground size-6" />
-                  <p className="text-muted-foreground text-xs">No goals yet</p>
-                  <Link href="/goals">
-                    <Button variant="outline" size="sm">
-                      Add Goal
-                    </Button>
-                  </Link>
-                </div>
+                <EmptyState
+                  icon={Target}
+                  title="No goals yet"
+                  description="Add a financial goal to track progress."
+                  action={
+                    <Link href="/goals">
+                      <Button variant="outline" size="sm">
+                        Add Goal
+                      </Button>
+                    </Link>
+                  }
+                  className="border-0 py-4"
+                />
               ) : (
                 <div className="space-y-1">
                   {data.regularGoals.slice(0, 5).map((goal) => (
@@ -399,7 +398,7 @@ function DashboardContent() {
             <Card className="hover:bg-accent h-full transition-colors">
               <CardHeader>
                 <div className="flex items-center gap-3">
-                  <div className="bg-muted flex size-10 shrink-0 items-center justify-center rounded-lg">
+                  <div className="bg-primary/10 text-primary flex size-10 shrink-0 items-center justify-center rounded-lg">
                     <link.icon className="size-5" />
                   </div>
                   <div>
@@ -417,7 +416,7 @@ function DashboardContent() {
           <Card className="hover:bg-accent h-full transition-colors">
             <CardHeader>
               <div className="flex items-center gap-3">
-                <div className="bg-muted flex size-10 shrink-0 items-center justify-center rounded-lg">
+                <div className="bg-primary/10 text-primary flex size-10 shrink-0 items-center justify-center rounded-lg">
                   <LinkIcon className="size-5" />
                 </div>
                 <div>
@@ -433,6 +432,6 @@ function DashboardContent() {
           </Card>
         </button>
       </div>
-    </div>
+    </PageShell>
   );
 }

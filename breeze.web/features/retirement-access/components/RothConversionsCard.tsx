@@ -5,6 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { EmptyState } from '@/components/common/EmptyState';
 import { FormattedNumberInput } from '@/components/common/form/FormattedNumberInput';
 import { useCurrentUser } from '@/lib/providers/CurrentUserProvider';
 import { useAssets } from '@/features/assets/hooks';
@@ -103,7 +104,7 @@ export function RothConversionsCard({
           </div>
         )}
 
-        <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-[140px_160px_1fr_1fr_1fr_auto]">
+        <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2 lg:grid-cols-[140px_160px_1fr_1fr_1fr_auto]">
           <div className="space-y-1">
             <Label>Converted on</Label>
             <Input
@@ -156,10 +157,12 @@ export function RothConversionsCard({
         </div>
         {error && <p className="text-destructive text-sm">{error}</p>}
         {fromAccounts.length === 0 && toAccounts.length === 0 && (
-          <p className="text-muted-foreground text-sm">
-            No eligible accounts yet — conversions need a pre-tax source (Traditional IRA or
-            401(k)/403(b)/457) and a Roth IRA destination. Add them on the Accounts page.
-          </p>
+          <EmptyState
+            icon={ArrowLeftRight}
+            title="No eligible accounts yet"
+            description="Conversions need a pre-tax source (Traditional IRA or 401(k)/403(b)/457) and a Roth IRA destination. Add them on the Accounts page."
+            className="py-6"
+          />
         )}
 
         {conversions.length > 0 && (

@@ -17,6 +17,8 @@ import dayjs from 'dayjs';
 import { ArrowUpDown } from 'lucide-react';
 
 import { useBudgetContext } from '@/features/budget/providers';
+import { useCurrentUser } from '@/lib/providers/CurrentUserProvider';
+import { EmptyState } from '@/components/common/EmptyState';
 import { formatCurrencyWithCode } from '@/lib/utils';
 
 import { EditIncomeDialog } from './dialogs/EditIncomeDialog';
@@ -38,6 +40,7 @@ import {
  * @returns {JSX.Element} The IncomeTable component that displays a list of incomes.
  */
 export const IncomeTable = () => {
+  const { currencyCode } = useCurrentUser();
   const [sorting, setSorting] = React.useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([]);
   const [columnVisibility, setColumnVisibility] = React.useState<VisibilityState>({});
@@ -82,7 +85,7 @@ export const IncomeTable = () => {
       },
       cell: ({ row }) => {
         const amount = parseFloat(row.getValue('amount'));
-        const formatted = formatCurrencyWithCode(amount, 'USD');
+        const formatted = formatCurrencyWithCode(amount, currencyCode);
         return <div className="text-left font-medium">{formatted}</div>;
       },
     },
@@ -150,7 +153,7 @@ export const IncomeTable = () => {
       <div className="mb-2 flex items-center justify-between">
         <span className="text-muted-foreground text-sm">Total Incomes: {incomes.length}</span>
         <span className="text-sm font-medium">
-          Total Amount: {formatCurrencyWithCode(totalAmount, 'USD')}
+          Total Amount: {formatCurrencyWithCode(totalAmount, currencyCode)}
         </span>
       </div>
       <section className="max-h-96 overflow-auto rounded-md border" title="Incomes Table">
@@ -189,8 +192,16 @@ export const IncomeTable = () => {
               ))
             ) : (
               <TableRow className="w-full">
-                <TableCell colSpan={columns.length} className="h-24 w-full text-center">
-                  No results.
+                <TableCell colSpan={columns.length} className="p-0">
+                  <EmptyState
+                    title={incomes.length ? 'No results' : 'No income yet'}
+                    description={
+                      incomes.length
+                        ? 'Try adjusting your filters.'
+                        : 'Add income to start planning your budget.'
+                    }
+                    className="border-0 py-6"
+                  />
                 </TableCell>
               </TableRow>
             )}

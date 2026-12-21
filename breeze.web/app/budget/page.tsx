@@ -4,11 +4,16 @@ import { Suspense, useEffect, useState } from 'react';
 
 import dayjs from 'dayjs';
 import Link from 'next/link';
-import { MoveLeft, MoveRight, RefreshCw, Loader2, Receipt } from 'lucide-react';
+import { MoveLeft, MoveRight, RefreshCw, Receipt, Wallet } from 'lucide-react';
 
 import { useBudgetContext } from '@/features/budget/providers';
 import { useRegenerateBudget } from '@/features/budget/hooks';
 import { Button } from '@/components/ui/button';
+import { ErrorState } from '@/components/common/ErrorState';
+import { PageHeader } from '@/components/common/PageHeader';
+import { PageLoader } from '@/components/common/PageLoader';
+import { PageShell } from '@/components/common/PageShell';
+import { StatCard } from '@/components/common/StatCard';
 import { CategoriesTable } from '@/features/categories/components/CategoriesTable';
 import { CreateExpenseDialog } from '@/features/expenses/components/dialogs/CreateExpenseDialog';
 import { ExpensesTable } from '@/features/expenses/components/ExpenseTable';
@@ -30,13 +35,7 @@ const BUDGET_TABS = ['categories', 'expenses', 'income'] as const;
 
 export default function BudgetPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="flex items-center justify-center py-12">
-          <Loader2 className="text-muted-foreground mx-auto h-8 w-8 animate-spin" />
-        </div>
-      }
-    >
+    <Suspense fallback={<PageLoader />}>
       <RequireAuth>
         <BudgetContent />
       </RequireAuth>
@@ -98,6 +97,11 @@ const BudgetContent = () => {
     0,
   );
 
+  const monthLabel = dayjs(new Date(currentYear, currentMonth)).format('MMMM YYYY');
+  const difference = budget
+    ? Number(budget.monthlyIncome ?? 0) - Number(budget.monthlyExpenses ?? 0)
+    : 0;
+
   const handleRegenerate = async () => {
     setRegenerating(true);
     setRegenerateMessage('');
@@ -113,9 +117,7 @@ const BudgetContent = () => {
       );
       await regenerateBudgetMonth(currentYear, currentMonth + 1, payrollIncomes);
       await Promise.all([refetchBudget(), refetchIncomes(), refetchCategories()]);
-      setRegenerateMessage(
-        `Income and recurring templates regenerated for ${dayjs(new Date(currentYear, currentMonth)).format('MMMM YYYY')}.`,
-      );
+      setRegenerateMessage(`Income and recurring templates regenerated for ${monthLabel}.`);
     } catch {
       setRegenerateMessage('Failed to regenerate recurring templates. Please try again.');
     } finally {
@@ -125,67 +127,91 @@ const BudgetContent = () => {
   };
 
   return (
-    <div className="m-auto flex max-w-xl flex-col items-center justify-start gap-1 overflow-x-hidden rounded-[.5rem] py-4 pt-[10vh] text-center">
-      <div className="mb-4 flex gap-4">
-        <Button onClick={getPreviousBudget} title="Previous Month">
-          <MoveLeft />
-        </Button>
-        <h1 className="text-3xl font-bold">
-          {dayjs(new Date(currentYear, currentMonth)).format('MMMM YYYY')}
-        </h1>
-        <Button onClick={getNextBudget} title="Next Month">
-          <MoveRight />
-        </Button>
-      </div>
-      <h2 className="text-lg">
-        Income:{' '}
-        <span className="text-accent font-bold">
-          {budget
-            ? formatCurrencyWithCode(Number(budget.monthlyIncome), currencyCode)
-            : 'Loading...'}
-        </span>
-      </h2>
-      <h2 className="text-lg">
-        Expenses:{' '}
-        <span className="text-accent font-bold">
-          {budget
-            ? formatCurrencyWithCode(Number(budget.monthlyExpenses), currencyCode)
-            : 'Loading...'}
-        </span>
-      </h2>
-      <h2 className="text-lg">
-        Difference:{' '}
-        <span
-          className={
-            isBudgetDifferencePositive
-              ? 'bg-success rounded-sm p-1'
-              : 'bg-destructive rounded-sm p-1'
-          }
-        >
-          {budget
-            ? formatCurrencyWithCode(
-                Number(budget.monthlyIncome ?? 0) - Number(budget.monthlyExpenses ?? 0),
-                currencyCode,
-              )
-            : 'Loading...'}
-        </span>
-      </h2>
-      <div className="flex flex-wrap items-center justify-center gap-4 pt-4">
-        <CreateIncomeDialog />
-        <CreateExpenseDialog />
-        <Link href="/expenses">
-          <Button variant="outline" className="gap-2">
-            <Receipt className="h-4 w-4" />
-            Monthly Expenses
+    <PageShell>
+      <PageHeader
+        icon={Wallet}
+        title="Budget"
+        subtitle={`Plan and track ${monthLabel} income, spending, and categories.`}
+      >
+        <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            size="icon"
+            onClick={getPreviousBudget}
+            title="Previous Month"
+            aria-label="Previous month"
+          >
+            <MoveLeft />
           </Button>
-        </Link>
+          <span className="min-w-36 text-center text-sm font-medium">{monthLabel}</span>
+          <Button
+            variant="outline"
+            size="icon"
+            onClick={getNextBudget}
+            title="Next Month"
+            aria-label="Next month"
+          >
+            <MoveRight />
+          </Button>
+        </div>
+      </PageHeader>
+
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <StatCard
+          label="Income"
+          value={budget ? formatCurrencyWithCode(Number(budget.monthlyIncome), currencyCode) : '—'}
+        />
+        <StatCard
+          label="Expenses"
+          value={
+            budget ? formatCurrencyWithCode(Number(budget.monthlyExpenses), currencyCode) : '—'
+          }
+        />
+        <StatCard
+          label="Difference"
+          value={budget ? formatCurrencyWithCode(difference, currencyCode) : '—'}
+          valueClassName={
+            budget ? (isBudgetDifferencePositive ? 'text-success' : 'text-destructive') : undefined
+          }
+          hint={
+            budget
+              ? isBudgetDifferencePositive
+                ? 'Income covers planned expenses.'
+                : 'Planned expenses exceed income.'
+              : 'Loading this month’s budget…'
+          }
+        />
       </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <CreateIncomeDialog />
+          <CreateExpenseDialog />
+          <Link href="/expenses">
+            <Button variant="outline" className="gap-2">
+              <Receipt className="h-4 w-4" />
+              Monthly Expenses
+            </Button>
+          </Link>
+        </div>
+        {!confirmRegenerate && (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="text-muted-foreground gap-1"
+            onClick={() => setConfirmRegenerate(true)}
+          >
+            <RefreshCw className="h-3.5 w-3.5" />
+            Regenerate Month
+          </Button>
+        )}
+      </div>
+
       {confirmRegenerate ? (
         <div className="border-warning/30 bg-warning/10 flex w-full flex-col items-center gap-3 rounded-lg border px-4 py-3 text-sm sm:flex-row">
           <span className="text-warning flex-1">
             This will delete and re-generate all template-sourced rows for{' '}
-            <strong>{dayjs(new Date(currentYear, currentMonth)).format('MMMM YYYY')}</strong>.
-            Continue?
+            <strong>{monthLabel}</strong>. Continue?
           </span>
           <div className="flex gap-2">
             <Button
@@ -206,33 +232,27 @@ const BudgetContent = () => {
             </Button>
           </div>
         </div>
-      ) : (
-        <Button
-          variant="ghost"
-          size="sm"
-          className="text-muted-foreground gap-1"
-          onClick={() => setConfirmRegenerate(true)}
-        >
-          <RefreshCw className="h-3.5 w-3.5" />
-          Regenerate Month
-        </Button>
-      )}
-      {regenerateMessage ? (
-        <div
-          className={`w-full rounded-md border px-3 py-2 text-sm ${regenerateMessage.startsWith('Failed') ? 'border-destructive/30 bg-destructive/10 text-destructive' : 'border-success/30 bg-success/10 text-success'}`}
-        >
-          {regenerateMessage}
-        </div>
       ) : null}
+
+      {regenerateMessage ? (
+        regenerateMessage.startsWith('Failed') ? (
+          <ErrorState title="Couldn't regenerate this month" description={regenerateMessage} />
+        ) : (
+          <div className="border-success/30 bg-success/10 text-success rounded-lg border px-3 py-2 text-sm">
+            {regenerateMessage}
+          </div>
+        )
+      ) : null}
+
       <Tabs
         value={activeTab}
         onValueChange={(v) => setActiveTab(v as typeof activeTab)}
-        className="m-4 flex flex-col items-center justify-center"
+        className="flex w-full flex-col gap-4"
       >
-        <TabsList>
+        <TabsList className="w-fit">
           <TabsTrigger value="categories">Categories</TabsTrigger>
           <TabsTrigger value="expenses">Expenses</TabsTrigger>
-          <TabsTrigger value="income">Incomes</TabsTrigger>
+          <TabsTrigger value="income">Income</TabsTrigger>
         </TabsList>
         <TabsContent value="categories">
           <CategoriesTable />
@@ -244,6 +264,6 @@ const BudgetContent = () => {
           <IncomeTable />
         </TabsContent>
       </Tabs>
-    </div>
+    </PageShell>
   );
 };

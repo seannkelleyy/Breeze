@@ -2,6 +2,8 @@
 import Link from 'next/link';
 import { Card, CardContent } from '@/components/ui/card';
 import { FormattedNumberInput } from '@/components/common/form/FormattedNumberInput';
+import { SectionHeading } from '@/components/common/SectionHeading';
+import { Stat } from '@/components/common/Stat';
 import { cn, formatCurrencyWithCode } from '@/lib/utils';
 import { usePlannerState } from '../providers/PlannerStateProvider';
 import { PLANNER_DEFAULT_INCOME_REPLACEMENT_RATE } from '../lib/constants';
@@ -73,67 +75,49 @@ export function RetirementPlannerSection({
     'grid grid-cols-[1.3fr_0.9fr_1fr_3rem] gap-2 sm:grid-cols-[1.4fr_0.8fr_1.1fr_0.6fr_3rem_3.5rem_3.5rem]';
 
   return (
-    <div className="space-y-3">
-      <h2 className="text-lg font-semibold">FIRE &amp; Retirement Planner</h2>
+    <section className="space-y-3">
+      <SectionHeading title="FIRE & Retirement Planner" />
       <Card className="bg-muted/50">
         <CardContent className="space-y-6 p-4">
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
-            <div>
-              <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
-                Investable Assets
-              </p>
-              <p className="text-lg font-semibold">{fc(investmentStartingBalance)}</p>
-              <p className="text-muted-foreground text-xs">(income-generating only)</p>
-            </div>
-            <div>
-              <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
-                Planned Monthly
-              </p>
-              <p className="text-lg font-semibold">{fc(totalPlannedMonthlyInvestment)}</p>
-              <p className="text-muted-foreground text-xs">
-                ({fc(totalPlannedMonthlyInvestment * 12)} per year)
-              </p>
-            </div>
-            <div>
-              <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
-                Savings Rate
-              </p>
-              <p className="text-lg font-semibold">{plannedMonthlyRate.toFixed(1)}%</p>
-            </div>
-            <div>
-              <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
-                Projected at Age {targetAge}
-              </p>
-              <p className="text-lg font-semibold">{fc(projectedNetWorthAtTargetAge)}</p>
-            </div>
-            <div>
-              <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
-                Retirement Spending
-              </p>
-              <Link
-                href="/expenses"
-                className="group inline-flex items-baseline hover:underline"
-                title="Based on your recurring expenses — click to edit"
-              >
-                <span className="text-lg font-semibold group-hover:underline">
-                  {fc(annualNeedAtRetirement / 12)}
-                </span>
-                <span className="text-muted-foreground ml-1 text-xs font-normal">per month</span>
-              </Link>
-              <p className="text-muted-foreground text-xs">
-                ({fc(annualNeedAtRetirement)} per year · from your{' '}
-                <Link href="/expenses" className="underline-offset-2 hover:underline">
-                  expenses
+            <Stat
+              label="Investable Assets"
+              value={fc(investmentStartingBalance)}
+              hint="(income-generating only)"
+            />
+            <Stat
+              label="Planned Monthly"
+              value={fc(totalPlannedMonthlyInvestment)}
+              hint={`(${fc(totalPlannedMonthlyInvestment * 12)} per year)`}
+            />
+            <Stat label="Savings Rate" value={`${plannedMonthlyRate.toFixed(1)}%`} />
+            <Stat
+              label={`Projected at Age ${targetAge}`}
+              value={fc(projectedNetWorthAtTargetAge)}
+            />
+            <Stat
+              label="Retirement Spending"
+              value={
+                <Link
+                  href="/expenses"
+                  className="group inline-flex items-baseline hover:underline"
+                  title="Based on your recurring expenses — click to edit"
+                >
+                  <span>{fc(annualNeedAtRetirement / 12)}</span>
+                  <span className="text-muted-foreground ml-1 text-xs font-normal">per month</span>
                 </Link>
-                )
-              </p>
-            </div>
-            <div>
-              <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
-                Weighted Return
-              </p>
-              <p className="text-lg font-semibold">{realWeightedAnnualRate.toFixed(2)}%</p>
-            </div>
+              }
+              hint={
+                <>
+                  ({fc(annualNeedAtRetirement)} per year · from your{' '}
+                  <Link href="/expenses" className="underline-offset-2 hover:underline">
+                    expenses
+                  </Link>
+                  )
+                </>
+              }
+            />
+            <Stat label="Weighted Return" value={`${realWeightedAnnualRate.toFixed(2)}%`} />
           </div>
 
           <div className="space-y-1 border-t pt-4">
@@ -251,6 +235,6 @@ export function RetirementPlannerSection({
           </div>
         </CardContent>
       </Card>
-    </div>
+    </section>
   );
 }

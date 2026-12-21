@@ -1,9 +1,11 @@
 'use client';
 import { useState } from 'react';
-import { Pencil, Trash2, Plus } from 'lucide-react';
+import { Receipt, Pencil, Trash2, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
+import { EmptyState } from '@/components/common/EmptyState';
+import { SectionHeading } from '@/components/common/SectionHeading';
 import { RecurringExpenseTemplate } from '@/features/recurring/hooks/recurringTemplateServices';
 import { formatCurrencyWithCode } from '@/lib/utils';
 import { RecurringExpenseFormDialog } from './RecurringExpenseFormDialog';
@@ -98,22 +100,26 @@ export function RecurringExpenseList({
 
   return (
     <>
-      <div className="flex items-center justify-between">
-        <h2 className="text-lg font-semibold">Monthly Expenses · {templates.length}</h2>
-        <Button
-          onClick={() => {
-            setEditing(null);
-            setFormOpen(true);
-          }}
-        >
-          <Plus className="mr-1 size-4" /> Add Expense
-        </Button>
-      </div>
+      <SectionHeading
+        title={`Monthly Expenses · ${templates.length}`}
+        action={
+          <Button
+            onClick={() => {
+              setEditing(null);
+              setFormOpen(true);
+            }}
+          >
+            <Plus className="mr-1 size-4" /> Add Expense
+          </Button>
+        }
+      />
 
       {templates.length === 0 ? (
-        <div className="text-muted-foreground rounded-md border p-8 text-center text-sm">
-          No recurring expenses yet. Add your first one to get started.
-        </div>
+        <EmptyState
+          icon={Receipt}
+          title="No recurring expenses yet"
+          description="Add your first recurring expense to start planning your monthly spending."
+        />
       ) : (
         <div className="grid gap-3">
           {templates.map((t) => (
@@ -124,7 +130,7 @@ export function RecurringExpenseList({
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
                   <span className="truncate text-sm font-medium">{t.name}</span>
-                  <Badge variant="secondary" className="shrink-0 text-[10px]">
+                  <Badge variant="secondary" className="shrink-0 text-xs">
                     {INTERVAL_LABELS[t.recurrenceInterval] ?? t.recurrenceInterval}
                   </Badge>
                 </div>

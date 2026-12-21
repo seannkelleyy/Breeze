@@ -1,8 +1,11 @@
 'use client';
 import { Suspense, useEffect, useRef } from 'react';
-import { Loader2 } from 'lucide-react';
+import { TrendingUp } from 'lucide-react';
 import { usePlannerModel, useFetchPlanner } from '@/features/planning/hooks/planner/index';
 import { RequireAuth } from '@/components/common/auth/RequireAuth';
+import { PageHeader } from '@/components/common/PageHeader';
+import { PageLoader } from '@/components/common/PageLoader';
+import { PageShell } from '@/components/common/PageShell';
 import { useCurrentUser } from '@/lib/providers/CurrentUserProvider';
 import { usePlannerState } from '@/features/planning/providers/PlannerStateProvider';
 import { usePlannerUiState } from '@/features/planning/hooks/usePlannerUiState';
@@ -16,13 +19,7 @@ import { getDefaultAssetFinanceDetailsForAccount } from '@/features/planning/lib
 
 export default function PlannerPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="flex items-center justify-center py-12">
-          <Loader2 className="text-muted-foreground mx-auto h-8 w-8 animate-spin" />
-        </div>
-      }
-    >
+    <Suspense fallback={<PageLoader />}>
       <RequireAuth>
         <PlannerContent />
       </RequireAuth>
@@ -119,11 +116,12 @@ function PlannerContent() {
   } = usePlannerModel();
 
   return (
-    <div className="mx-auto w-full max-w-[1200px] space-y-6 px-4 pt-16 pb-6 sm:px-6 lg:px-8">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Future</h1>
-        <p className="text-muted-foreground text-sm">Track your path to financial independence</p>
-      </div>
+    <PageShell>
+      <PageHeader
+        icon={TrendingUp}
+        title="Future"
+        subtitle="Track your path to financial independence"
+      />
 
       <CurrentSnapshotSection
         snapshot={financialMathSnapshot}
@@ -171,6 +169,6 @@ function PlannerContent() {
       />
 
       <RetirementIncomeSection rows={withdrawalRows ?? []} projectionEndAge={projectionEndAge} />
-    </div>
+    </PageShell>
   );
 }

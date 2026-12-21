@@ -2,7 +2,7 @@
 
 import { Suspense, useState } from 'react';
 import { Line } from 'recharts';
-import { Loader2, TrendingDown } from 'lucide-react';
+import { TrendingDown } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import type { ChartConfig } from '@/components/ui/chart';
 import { Label } from '@/components/ui/label';
@@ -13,27 +13,18 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { EmptyState } from '@/components/common/EmptyState';
 import { PageHeader } from '@/components/common/PageHeader';
+import { PageLoader } from '@/components/common/PageLoader';
+import { PageShell } from '@/components/common/PageShell';
+import { StatCard } from '@/components/common/StatCard';
 import { RequireAuth } from '@/components/common/auth/RequireAuth';
 import { FormattedNumberInput } from '@/components/common/form/FormattedNumberInput';
 import BreezeLineChart from '@/components/common/charts/BreezeLineChart';
 import { useCurrentUser } from '@/lib/providers/CurrentUserProvider';
 import { useDebtPayoffPlan } from '@/features/debts/hooks/useDebtPayoffPlan';
 import { formatCurrencyWithCode } from '@/lib/utils';
-
-const LINE_PALETTE = [
-  'var(--chart-1)',
-  'var(--chart-2)',
-  'var(--chart-3)',
-  'var(--chart-4)',
-  'var(--chart-5)',
-  'var(--chart-6)',
-  'var(--chart-7)',
-  'var(--chart-8)',
-  'var(--chart-9)',
-  'var(--chart-10)',
-  'var(--chart-11)',
-];
+import { CHART_PALETTE } from '@/lib/chartPalette';
 
 const debtFreeDate = (months: number | null): string => {
   if (months === null) return 'Never at this rate';
@@ -44,13 +35,7 @@ const debtFreeDate = (months: number | null): string => {
 
 export default function DebtsPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="flex items-center justify-center py-12">
-          <Loader2 className="text-muted-foreground mx-auto h-8 w-8 animate-spin" />
-        </div>
-      }
-    >
+    <Suspense fallback={<PageLoader />}>
       <RequireAuth>
         <DebtsContent />
       </RequireAuth>
@@ -67,7 +52,7 @@ function DebtsContent() {
 
   const chartConfig: ChartConfig = {};
   debts.forEach((debt, index) => {
-    chartConfig[debt.id] = { label: debt.name, color: LINE_PALETTE[index % LINE_PALETTE.length] };
+    chartConfig[debt.id] = { label: debt.name, color: CHART_PALETTE[index % CHART_PALETTE.length] };
   });
 
   // Sample the timeline so long plans stay chartable.
@@ -80,23 +65,19 @@ function DebtsContent() {
 
   if (isLoading) {
     return (
-      <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 pt-24 pb-12">
+      <PageShell>
         <PageHeader
           icon={TrendingDown}
           title="Debt Payoff"
           subtitle="Avalanche or snowball — the order, the timeline, and what the extra payment saves."
         />
-        <Card>
-          <CardContent className="text-muted-foreground flex items-center justify-center py-12">
-            <Loader2 className="mr-2 h-5 w-5 animate-spin" /> Loading your debts…
-          </CardContent>
-        </Card>
-      </div>
+        <PageLoader label="Loading your debts…" />
+      </PageShell>
     );
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 pt-24 pb-12">
+    <PageShell>
       <PageHeader
         icon={TrendingDown}
         title="Debt Payoff"
@@ -104,11 +85,11 @@ function DebtsContent() {
       />
 
       {debts.length === 0 ? (
-        <Card>
-          <CardContent className="text-muted-foreground py-8 text-center text-sm">
-            No open debts — add liabilities on the Accounts page to plan a payoff.
-          </CardContent>
-        </Card>
+        <EmptyState
+          icon={TrendingDown}
+          title="No open debts"
+          description="Add liabilities on the Accounts page to plan a payoff."
+        />
       ) : (
         <>
           <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-[1fr_220px]">
@@ -138,37 +119,25 @@ function DebtsContent() {
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <Card>
-              <CardHeader className="pb-2">
-                <CardDescription>Debt-free</CardDescription>
-                <CardTitle className="text-success text-2xl">
-                  {debtFreeDate(plan.debtFreeMonth)}
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="text-muted-foreground text-xs">
-                {plan.debtFreeMonth !== null && `${plan.debtFreeMonth} months from now`}
-              </CardContent>
-            </Card>
-            <Card>
-              <CardHeader className="pb-2">
-                <CardDescription>Interest saved</CardDescription>
-                <CardTitle className="text-success text-2xl">{fc(plan.interestSaved)}</CardTitle>
-              </CardHeader>
-              <CardContent className="text-muted-foreground text-xs">
-                vs minimums only, rolled ({fc(plan.totalInterest)} still paid)
-              </CardContent>
-            </Card>
-            <Card>
-              <CardHeader className="pb-2">
-                <CardDescription>Months saved</CardDescription>
-                <CardTitle className="text-2xl">
-                  {plan.monthsSaved !== null ? `${plan.monthsSaved} months` : '—'}
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="text-muted-foreground text-xs">
-                Minimums-only: {debtFreeDate(plan.baseline.debtFreeMonth)}
-              </CardContent>
-            </Card>
+            <StatCard
+              label="Debt-free"
+              value={debtFreeDate(plan.debtFreeMonth)}
+              valueClassName="text-success"
+              hint={
+                plan.debtFreeMonth !== null ? `${plan.debtFreeMonth} months from now` : undefined
+              }
+            />
+            <StatCard
+              label="Interest saved"
+              value={fc(plan.interestSaved)}
+              valueClassName="text-success"
+              hint={`vs minimums only, rolled (${fc(plan.totalInterest)} still paid)`}
+            />
+            <StatCard
+              label="Months saved"
+              value={plan.monthsSaved !== null ? `${plan.monthsSaved} months` : '—'}
+              hint={`Minimums-only: ${debtFreeDate(plan.baseline.debtFreeMonth)}`}
+            />
           </div>
 
           {plan.unpayable.length > 0 && (
@@ -258,6 +227,6 @@ function DebtsContent() {
           </Card>
         </>
       )}
-    </div>
+    </PageShell>
   );
 }

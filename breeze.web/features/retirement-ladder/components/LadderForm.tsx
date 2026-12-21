@@ -113,7 +113,7 @@ export function LadderForm({
               type="checkbox"
               checked={inputs.isRoth}
               onChange={(e) => onChange('isRoth', e.target.checked)}
-              className="rounded border-gray-300"
+              className="border-input accent-primary size-4 rounded"
             />
             <span className="text-sm">Use Roth Conversion Ladder</span>
           </label>

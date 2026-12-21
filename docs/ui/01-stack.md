@@ -42,11 +42,41 @@ npm run verify     # lint + typecheck + tests + build
 
 ### Navigation
 
-The nav bar is grouped: `components/common/navigation/navConfig.ts` is the
-single source of truth — `routeNavItems` feeds the mobile bottom tab bar,
-`navGroups` renders the desktop dropdowns (Money, Plan), and
-`secondaryNavItems` surfaces under the mobile "More" menu. Add new routes
-there; the components render from config.
+The nav bar is driven by `components/common/navigation/navConfig.ts` as the
+single source of truth. `routeNavItems` feeds the mobile bottom tab bar,
+`secondaryNavItems` surfaces under the mobile "More" menu, and
+`standaloneNavItems` + `navGroups` (Money, Plan, Retirement) render the desktop
+bar. Every route in `navGroups` must also appear in `routeNavItems` or
+`secondaryNavItems` so mobile users can reach it; `navConfig.test.ts` guards
+this. Add new routes there and both navs pick them up. Both navs render the full
+list until Clerk resolves, then filter through `visibleNavItems` /
+`visibleNavGroups` using `isPublic` (Dashboard and Mortgage).
+
+### Shared Page Layout & UI Primitives
+
+Every route page composes the same shell and header from `components/common/` so
+width, gutters, top/bottom nav offsets, typography, and loading/empty states
+stay consistent:
+
+| Component | Use |
+| --- | --- |
+| `PageShell` | Standard page container: centered `max-w-6xl`, responsive gutters, clears the fixed desktop/mobile top nav (`pt-24`) and leaves room for the mobile bottom tab bar (`pb-24`, `pb-12` at `sm+`). Every route page wraps its content in it. |
+| `PageHeader` | Page `h1` + optional icon tile + subtitle + right-side actions (`children`). The header sits outside loading/error conditionals so the page title stays visible while content loads. |
+| `PageLoader` | Shared spinner/label loading state; use for `Suspense` fallbacks and in-page loading bodies. |
+| `CardLoader` | Compact spinner/label block for loading states inside an existing card or panel. |
+| `ErrorState` | Shared inline error surface (`role="alert"`, destructive border/background, optional description/action) for failed loads, mutations, and calculations. |
+| `EmptyState` | Centered dashed-border empty block with optional icon, description, and action for lists, tables, and cards. |
+| `Stat` | Label/value/hint metric for grids inside a card (label is `text-xs uppercase muted`, value `text-lg font-semibold`). |
+| `StatCard` | Card-wrapped headline metric for page-level summary rows (`text-2xl` value, optional hint). |
+| `SectionHeading` | Section `h2` + optional description + right-aligned action for page-level sections. |
+| `DataCard` | Compact card row for people/accounts; edit/delete actions use ghost icon buttons (`text-muted-foreground`, destructive only on hover) with `aria-label`/`title`. |
+
+Use semantic color tokens (`text-success`, `text-warning`, `text-destructive`,
+`chart-*`) rather than hardcoded colors. Series and chart colors come from
+`lib/chartPalette.ts` (`CHART_PALETTE` / `chartColorAt`) so they reference
+`var(--chart-N)` directly and stay in sync across themes. Format digits with
+`formatCurrencyWithCode` from `lib/utils.ts` using the user's `currencyCode` —
+never hardcode `'USD'` or build `Intl.NumberFormat` in components.
 
 ### Module Entry Points
 

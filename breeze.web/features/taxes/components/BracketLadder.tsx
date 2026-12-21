@@ -1,12 +1,16 @@
 'use client';
 import { formatCurrencyWithCode } from '@/lib/utils';
+import { chartColorAt } from '@/lib/chartPalette';
 import { InfoTip } from '@/components/common/InfoTip';
 import type { BracketLadderRow } from '../lib/taxScenario';
 
-const rateColor = (rate: number): { bg: string; text: string } => ({
-  bg: `oklch(0.75 0.15 ${(rate * 1000) % 360})`,
-  text: 'oklch(0.25 0.05 60)',
-});
+const BRACKET_RATES = [10, 12, 22, 24, 32, 35, 37];
+
+const rateColor = (rate: number): string => {
+  const percent = Math.round(rate * 100);
+  const index = BRACKET_RATES.indexOf(percent);
+  return chartColorAt(index >= 0 ? index : percent);
+};
 
 export function BracketLadder({
   rows,
@@ -40,7 +44,7 @@ export function BracketLadder({
               className="h-full rounded-full"
               style={{
                 width: `${((currentRow.used / (currentRow.used + (currentRow.remainingToNext ?? 0)) || 0) * 100).toFixed(1)}%`,
-                backgroundColor: rateColor(currentRow.rate).bg,
+                backgroundColor: rateColor(currentRow.rate),
               }}
             />
           </div>
@@ -50,7 +54,7 @@ export function BracketLadder({
         Bracket ladder
         <InfoTip text="Every federal bracket for your filing status, your taxable income's progress through it, and how much income remains before each higher rate begins." />
       </div>
-      <div className="overflow-hidden rounded-lg border">
+      <div className="overflow-x-auto rounded-lg border">
         <table className="w-full text-xs">
           <thead>
             <tr className="bg-muted/50 text-muted-foreground">
@@ -62,15 +66,12 @@ export function BracketLadder({
           </thead>
           <tbody>
             {rows.map((row) => {
-              const { bg, text } = rateColor(row.rate);
+              const bg = rateColor(row.rate);
               const isCurrent = row.status === 'current';
               return (
                 <tr key={row.rate} className={isCurrent ? 'bg-primary/5 font-medium' : 'border-t'}>
                   <td className="px-3 py-1.5">
-                    <span
-                      className="inline-flex items-center gap-1.5"
-                      style={{ color: isCurrent ? text : undefined }}
-                    >
+                    <span className="inline-flex items-center gap-1.5">
                       <span
                         className="inline-block h-2 w-3 rounded-sm"
                         style={{ backgroundColor: bg }}

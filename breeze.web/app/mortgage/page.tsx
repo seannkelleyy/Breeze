@@ -1,7 +1,6 @@
 'use client';
 
 import { Suspense, useState } from 'react';
-import { Loader2 } from 'lucide-react';
 
 import { FormattedNumberInput } from '@/components/common/form/FormattedNumberInput';
 import { Label } from '@/components/ui/label';
@@ -16,21 +15,19 @@ import {
 } from '@/components/ui/select';
 import { PlannerToolsCard } from '@/features/mortgage/components/PlannerToolsCard';
 import { PageHeader } from '@/components/common/PageHeader';
+import { PageLoader } from '@/components/common/PageLoader';
+import { PageShell } from '@/components/common/PageShell';
 import { useCurrentUser } from '@/lib/providers/CurrentUserProvider';
 import { useHomeMortgagePairs } from '@/features/mortgage/hooks/useHomeMortgagePairs';
+import { formatCurrencyWithCode } from '@/lib/utils';
 import { Home } from 'lucide-react';
 
 const clamp = (value: number, min = 0) => (Number.isFinite(value) ? Math.max(min, value) : min);
 
-const makeCurrencyFormatter = (currency: string) =>
-  new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency,
-    maximumFractionDigits: 0,
-  }).format;
-
 const MortgageTools = () => {
   const { currencyCode } = useCurrentUser();
+  const formatCurrency = (value: number) =>
+    formatCurrencyWithCode(value, currencyCode, { maximumFractionDigits: 0 });
   const { data: pairs } = useHomeMortgagePairs();
 
   const [selectedId, setSelectedId] = useState<string>('manual');
@@ -75,7 +72,7 @@ const MortgageTools = () => {
   const hasPairs = (pairs?.length ?? 0) > 0;
 
   return (
-    <div className="mx-auto flex min-h-screen w-full max-w-6xl flex-col gap-6 px-4 pt-24 pb-12">
+    <PageShell>
       <PageHeader
         icon={Home}
         title="Mortgage Calculator"
@@ -181,22 +178,16 @@ const MortgageTools = () => {
       <PlannerToolsCard
         collapsed={isToolsCollapsed}
         toggleControl={null}
-        formatCurrency={makeCurrencyFormatter(currencyCode)}
+        formatCurrency={formatCurrency}
         homeLoan={homeLoan}
       />
-    </div>
+    </PageShell>
   );
 };
 
 export default function MortgagePage() {
   return (
-    <Suspense
-      fallback={
-        <div className="flex items-center justify-center py-12">
-          <Loader2 className="text-muted-foreground mx-auto h-8 w-8 animate-spin" />
-        </div>
-      }
-    >
+    <Suspense fallback={<PageLoader />}>
       <MortgageTools />
     </Suspense>
   );

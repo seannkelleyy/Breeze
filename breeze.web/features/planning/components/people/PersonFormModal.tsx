@@ -454,11 +454,11 @@ export function PersonFormModal({
                   {person.bonusMode === 'salary-percent'
                     ? `Percent of salary each bonus. ≈ ${formatCurrencyWithCode(
                         Math.round((person.annualSalary * person.annualBonus) / 100),
-                        'USD',
+                        currencyCode,
                       )}/yr`
                     : `≈ ${formatCurrencyWithCode(
                         person.annualBonus,
-                        'USD',
+                        currencyCode,
                       )}/yr after-tax take-home.`}
                 </p>
               </div>
@@ -584,20 +584,20 @@ export function PersonFormModal({
             </p>
             <div className="bg-muted/50 space-y-1 rounded-md px-3 py-2 text-xs">
               <p>
-                Gross {formatCurrencyWithCode(wf.grossMonthly, 'USD')} − Pre-tax savings{' '}
-                {formatCurrencyWithCode(wf.pretaxSavingsMonthly, 'USD')} − Pre-tax withholdings{' '}
-                {formatCurrencyWithCode(wf.pretaxWithholdingsMonthly, 'USD')} = Taxable{' '}
-                {formatCurrencyWithCode(wf.taxableMonthly, 'USD')}
+                Gross {formatCurrencyWithCode(wf.grossMonthly, currencyCode)} − Pre-tax savings{' '}
+                {formatCurrencyWithCode(wf.pretaxSavingsMonthly, currencyCode)} − Pre-tax
+                withholdings {formatCurrencyWithCode(wf.pretaxWithholdingsMonthly, currencyCode)} =
+                Taxable {formatCurrencyWithCode(wf.taxableMonthly, currencyCode)}
               </p>
               <p>
                 Taxes (est. {(wf.effectiveRate * 100).toFixed(1)}%){' '}
-                {formatCurrencyWithCode(wf.taxesMonthly, 'USD')} − Savings{' '}
-                {formatCurrencyWithCode(wf.savingsMonthly, 'USD')} − Post-tax withholdings{' '}
-                {formatCurrencyWithCode(wf.posttaxWithholdingsMonthly, 'USD')}
+                {formatCurrencyWithCode(wf.taxesMonthly, currencyCode)} − Savings{' '}
+                {formatCurrencyWithCode(wf.savingsMonthly, currencyCode)} − Post-tax withholdings{' '}
+                {formatCurrencyWithCode(wf.posttaxWithholdingsMonthly, currencyCode)}
               </p>
               <p className="text-success font-semibold">
-                Take-home {formatCurrencyWithCode(wf.takeHomeMonthly, 'USD')} per month × 12 ={' '}
-                {formatCurrencyWithCode(wf.takeHomeAnnual, 'USD')}
+                Take-home {formatCurrencyWithCode(wf.takeHomeMonthly, currencyCode)} per month × 12
+                = {formatCurrencyWithCode(wf.takeHomeAnnual, currencyCode)}
               </p>
             </div>
           </div>

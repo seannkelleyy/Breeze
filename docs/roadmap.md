@@ -36,6 +36,7 @@
 
 ## Recently Completed
 
+- **UI consistency pass** (December 2026): shared `PageShell` / `PageHeader` / `PageLoader` / `CardLoader` / `ErrorState` / `EmptyState` / `Stat` / `StatCard` / `SectionHeading` primitives applied across every route; mobile nav active-tab visibility fixed and missing routes added under More (Debts, Retirement Income, Ladder Calculator, Tax Estimator); Budget page moved to the standard wide shell with summary cards; delete actions changed to ghost icon buttons; broken chart color tokens and hardcoded border/accent colors fixed and centralized in `chartPalette.ts`; table empty states and error surfaces unified; every currency display uses the user's `currencyCode` via `formatCurrencyWithCode`.
 - **Debt payoff module** (October 2026): `/debts` — avalanche/snowball waterfall engine
   (`lib/calc/debtPayoff.ts`), strategy persisted to `users.payoff_strategy`, extra-payment
   control, payoff order + balance timeline, interest/months saved vs a rolled-minimums
@@ -60,7 +61,7 @@ Condensed changelog — details in git history.
 | --- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------ |
 | 1   | Dashboard | ~~Remove redundant vertical scroll for blank space under cards~~ — DONE: signed-out hero was h-screen inside the padded layout, forcing overflow; now min-h-svh w-full | High     |                                                                                      |
 | 2   | Accounts  | ~~Hide the card header caret — same annoyance as People~~ — DONE: compact cards have no caret; pencil opens the editor                                                 | High     |                                                                                      |
-| 3   | Accounts  | Delete icon should have no red background, add confirmation dialog                                                                                                     | High     | Confirmation dialog done (ConfirmDialog); red `destructive` background still present |
+| 3   | Accounts  | Delete icon should have no red background, add confirmation dialog                                                                                                     | High     | DONE: `ConfirmDialog` + ghost delete icon with destructive hover (`DataCard`)        |
 | 4   | Accounts  | ~~Fix missing pointer cursor on buttons~~ — DONE: Button base has cursor-pointer; SelectTrigger added                                                                  | Medium   |                                                                                      |
 | 5   | Accounts  | ~~Add info icons (tooltips) for fields~~ — DONE: `InfoTip` wired into the account editors (Contribution Type, Match %, Match Up To %, Tax Treatment)                   | Medium   |                                                                                      |
 | 6   | Accounts  | ~~Show purple badge for owners~~ — DONE: filled when selected, bordered when unselected                                                                                | Low      |                                                                                      |

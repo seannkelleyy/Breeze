@@ -1,6 +1,10 @@
 'use client';
 
 import { useState } from 'react';
+import { Calculator } from 'lucide-react';
+import { ErrorState } from '@/components/common/ErrorState';
+import { PageHeader } from '@/components/common/PageHeader';
+import { PageShell } from '@/components/common/PageShell';
 import {
   useTaxEstimate,
   type CalculateTaxEstimateInput,
@@ -23,25 +27,24 @@ const TaxPlanning = () => {
   };
 
   return (
-    <div className="mx-auto flex min-h-screen w-full max-w-6xl flex-col gap-6 px-4 pt-24 pb-12">
-      <div>
-        <h1 className="text-3xl font-bold">Tax Planning Calculator</h1>
-        <p className="text-muted-foreground mt-1">
-          Estimate your federal tax liability based on your income, filing status, and deductions.
-        </p>
-      </div>
+    <PageShell>
+      <PageHeader
+        icon={Calculator}
+        title="Tax Estimator"
+        subtitle="Estimate your federal tax liability based on your income, filing status, and deductions."
+      />
 
       <TaxForm onCalculate={handleCalculate} isLoading={isPending} />
 
       {error && (
-        <div className="border-destructive/30 bg-destructive/10 text-destructive rounded-md border p-4">
-          <p className="font-semibold">Error calculating tax estimate</p>
-          <p className="text-sm">{error?.message || 'Please check your inputs and try again.'}</p>
-        </div>
+        <ErrorState
+          title="Error calculating tax estimate"
+          description={error.message || 'Please check your inputs and try again.'}
+        />
       )}
 
       <TaxResults estimate={estimate} isLoading={isPending} />
-    </div>
+    </PageShell>
   );
 };
 
