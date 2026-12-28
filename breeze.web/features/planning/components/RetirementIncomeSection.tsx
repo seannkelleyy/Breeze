@@ -11,6 +11,7 @@ import {
   YAxis,
 } from 'recharts';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { HelpDisclosure } from '@/components/common/HelpDisclosure';
 import { Stat } from '@/components/common/Stat';
 import { Clock } from 'lucide-react';
 import { useCurrentUser } from '@/lib/providers/CurrentUserProvider';
@@ -64,12 +65,17 @@ const RetirementIncomeSection = ({ rows, projectionEndAge }: RetirementIncomeSec
         <CardTitle className="flex items-center gap-2">
           <Clock className="h-4 w-4" /> Retirement income plan
         </CardTitle>
-        <CardDescription>
-          Which dollars fund each retirement year: HSA receipts first (tax-free at any age), then
-          taxable, pre-tax, and Roth conversions once their five-year clock clears. Draws before 59½
-          from pre-tax or unclocked Roth money flag 10% penalty exposure; federal income tax on
-          pre-tax draws is not modeled yet.
-        </CardDescription>
+        <CardDescription>Which dollars fund each retirement year.</CardDescription>
+        <HelpDisclosure label="How withdrawals are ordered" className="mt-1">
+          <p>
+            HSA receipts first (tax-free at any age), then taxable, pre-tax, and Roth conversions
+            once their five-year clock clears.
+          </p>
+          <p>
+            Draws before 59½ from pre-tax or unclocked Roth money flag 10% penalty exposure; federal
+            income tax on pre-tax draws is not modeled yet.
+          </p>
+        </HelpDisclosure>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">

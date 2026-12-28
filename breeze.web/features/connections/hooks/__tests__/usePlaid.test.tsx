@@ -15,6 +15,7 @@ import {
   useDeletePlaidConnection,
   useExchangePlaidToken,
   usePlaidAccounts,
+  usePlaidAutoSync,
   usePlaidConnections,
   useSyncPlaidConnection,
 } from '../usePlaid';
@@ -101,6 +102,34 @@ describe('usePlaid', () => {
     const enabled = renderHook(() => usePlaidConnections('u1'), { wrapper });
     await waitFor(() => expect(enabled.result.current.data).toEqual([{ id: 'c1' }]));
     expect(requestMock).toHaveBeenCalledWith(expect.anything());
+  });
+
+  it('auto-syncs each connection once per user session', async () => {
+    requestMock.mockImplementation(async (doc: unknown) => {
+      if (operationName(doc).includes('PlaidConnections')) {
+        return { plaidConnections: [{ id: 'c1' }, { id: 'c2' }] };
+      }
+      return {};
+    });
+    const { wrapper } = createWrapper();
+
+    const syncCalls = () =>
+      requestMock.mock.calls.filter(([doc]) => operationName(doc).includes('SyncPlaidConnection'));
+
+    const { rerender } = renderHook(({ userId }) => usePlaidAutoSync(userId), {
+      wrapper,
+      initialProps: { userId: 'u1' },
+    });
+
+    await waitFor(() => expect(syncCalls()).toHaveLength(2));
+    expect(syncCalls().map(([, vars]) => vars)).toEqual([{ id: 'c1' }, { id: 'c2' }]);
+
+    rerender({ userId: 'u1' });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(syncCalls()).toHaveLength(2);
+
+    rerender({ userId: 'u2' });
+    await waitFor(() => expect(syncCalls()).toHaveLength(4));
   });
 
   it('loads accounts only when a connection id is present', async () => {

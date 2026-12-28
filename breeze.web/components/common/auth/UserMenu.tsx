@@ -26,7 +26,6 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { FormattedNumberInput } from '@/components/common/form/FormattedNumberInput';
-import { Button } from '@/components/ui/button';
 import { PLANNER_RETURN_DISPLAY_MODE_OPTIONS } from '@/features/planning/lib/constants';
 import { useConnectionsDialog } from '@/components/common/connections/ConnectionsDialogProvider';
 import { useState } from 'react';
@@ -143,10 +142,6 @@ function PreferencesDialog({
     updateFilingStatus,
     deductionType,
     updateDeductionType,
-    monthlyExpenses,
-    setMonthlyExpenses,
-    budgetEnabled,
-    updateUserSetup,
   } = useCurrentUser();
 
   return (
@@ -236,23 +231,6 @@ function PreferencesDialog({
               </Select>
             </div>
           </div>
-          <div className="space-y-1">
-            <Label>Monthly Expenses</Label>
-            <FormattedNumberInput
-              value={monthlyExpenses ?? 0}
-              onValueChange={(next) => {
-                setMonthlyExpenses(next);
-                void updateUserSetup({ monthlyExpenses: String(next) });
-              }}
-              maxFractionDigits={2}
-            />
-          </div>
-          <Button
-            variant="outline"
-            onClick={() => void updateUserSetup({ budgetEnabled: !budgetEnabled })}
-          >
-            {budgetEnabled ? 'Disable Budget' : 'Enable Budget'}
-          </Button>
         </div>
       </DialogContent>
     </Dialog>

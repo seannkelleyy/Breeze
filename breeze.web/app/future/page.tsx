@@ -1,5 +1,5 @@
 'use client';
-import { Suspense, useEffect, useRef } from 'react';
+import { Suspense, useEffect } from 'react';
 import { TrendingUp } from 'lucide-react';
 import { usePlannerModel, useFetchPlanner } from '@/features/planning/hooks/planner/index';
 import { RequireAuth } from '@/components/common/auth/RequireAuth';
@@ -9,8 +9,6 @@ import { PageShell } from '@/components/common/PageShell';
 import { useCurrentUser } from '@/lib/providers/CurrentUserProvider';
 import { usePlannerState } from '@/features/planning/providers/PlannerStateProvider';
 import { usePlannerUiState } from '@/features/planning/hooks/usePlannerUiState';
-import { usePlaidConnections, useSyncPlaidConnection } from '@/features/connections/hooks/usePlaid';
-
 import { ProjectionsSection } from '@/features/planning/components/ProjectionsSection';
 import { CurrentSnapshotSection } from '@/features/planning/components/CurrentSnapshotSection';
 import { RetirementPlannerSection } from '@/features/planning/components/RetirementPlannerSection';
@@ -28,19 +26,7 @@ export default function PlannerPage() {
 }
 
 function PlannerContent() {
-  const { userId, currencyCode } = useCurrentUser();
-  const { data: connections } = usePlaidConnections(userId);
-  const { mutate: syncConnection } = useSyncPlaidConnection();
-  const hasSyncedRef = useRef(false);
-
-  useEffect(() => {
-    if (!connections || connections.length === 0 || hasSyncedRef.current) return;
-    hasSyncedRef.current = true;
-    for (const conn of connections) {
-      syncConnection(conn.id);
-    }
-  }, [connections, syncConnection]);
-
+  const { currencyCode } = useCurrentUser();
   const { collapsedSections, toggleSection } = usePlannerUiState();
   const { data: plannerData } = useFetchPlanner();
 
@@ -119,7 +105,7 @@ function PlannerContent() {
     <PageShell>
       <PageHeader
         icon={TrendingUp}
-        title="Future"
+        title="FIRE & Retirement Planner"
         subtitle="Track your path to financial independence"
       />
 

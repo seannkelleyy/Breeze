@@ -22,9 +22,12 @@ import { cn } from '@/lib/utils';
 import { ChevronDown } from 'lucide-react';
 import Link from 'next/link';
 
+const isActive = (pathname: string, item: RouteNavItem) =>
+  item.to === '/' ? pathname === '/' : pathname.startsWith(item.to);
+
 /** A group trigger is active when any child route is. */
 const isGroupActive = (pathname: string, items: RouteNavItem[]) =>
-  items.some((item) => (item.to === '/' ? pathname === '/' : pathname.startsWith(item.to)));
+  items.some((item) => isActive(pathname, item));
 
 export const DesktopNavigation = () => {
   const pathname = usePathname();
@@ -74,6 +77,7 @@ export const DesktopNavigation = () => {
                     <Link
                       href={item.to}
                       title={item.title}
+                      aria-current={isActive(pathname, item) ? 'page' : undefined}
                       className="flex items-center gap-2 rounded-md px-2.5 py-2 text-sm"
                     >
                       <item.icon className="h-4 w-4" />

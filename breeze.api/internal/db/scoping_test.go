@@ -46,7 +46,6 @@ var queryAllowlist = map[string]string{
 	"GetBudgetByID":           "service-internal",
 	"GetExpenseByID":          "resolver: ensureOwned",
 	"GetIncomeByID":           "resolver: ensureOwned",
-	"GetRecurringIncomeByID":  "resolver: ensureOwned",
 	"GetRecurringExpenseByID": "resolver: ensureOwned",
 	"GetPlaidConnectionByID":  "river worker + resolver: ensureOwned",
 	"UpdatePlaidConnection":   "internal sync of an owned connection",

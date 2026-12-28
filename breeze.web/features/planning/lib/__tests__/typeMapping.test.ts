@@ -2,7 +2,9 @@ import { describe, it, expect } from 'vitest';
 import {
   accountTypeToApiAssetType,
   accountTypeToApiLiabilityType,
+  apiAssetTypeLabel,
   apiAssetTypeToAccountType,
+  apiLiabilityTypeLabel,
   apiLiabilityTypeToAccountType,
 } from '../typeMapping';
 import { AccountType } from '../../types/account';
@@ -130,6 +132,26 @@ describe('round-trip mapping', () => {
       const backType = apiAssetTypeToAccountType(apiType!);
       expect(backType).toBe(type);
     });
+  });
+});
+
+describe('api type labels', () => {
+  it('labels API asset types with the shared account option labels', () => {
+    expect(apiAssetTypeLabel('CHECKING')).toBe('Checking Account');
+    expect(apiAssetTypeLabel('ROTH_IRA')).toBe('Roth IRA');
+    expect(apiAssetTypeLabel('_401K')).toBe('401(k)');
+    expect(apiAssetTypeLabel('EMERGENCY_FUND')).toBe('Emergency Fund');
+  });
+
+  it('labels API liability types', () => {
+    expect(apiLiabilityTypeLabel('CREDIT_CARD')).toBe('Credit Card');
+    expect(apiLiabilityTypeLabel('AUTO_LOAN')).toBe('Auto Loan');
+    expect(apiLiabilityTypeLabel('OTHER')).toBe('Other');
+  });
+
+  it('humanizes unknown API types instead of returning undefined', () => {
+    expect(apiAssetTypeLabel('SOME_FUTURE_TYPE')).toBe('Some Future Type');
+    expect(apiLiabilityTypeLabel('SOME_LOAN')).toBe('Some Loan');
   });
 });
 

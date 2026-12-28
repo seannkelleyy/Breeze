@@ -62,9 +62,7 @@ export function WealthByTreatmentBar({
                       style={{ backgroundColor: color }}
                     />
                     {bucket.label}
-                    <span className="text-muted-foreground font-normal">
-                      — {bucket.description}
-                    </span>
+                    <InfoTip text={bucket.description} />
                   </span>
                   <span>
                     {fc(bucket.balance)}{' '}

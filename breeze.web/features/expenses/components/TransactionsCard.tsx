@@ -18,6 +18,7 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { useConnectionsDialog } from '@/components/common/connections/ConnectionsDialogProvider';
 import { useTransactions } from '@/features/expenses/hooks/useTransactions';
 
+import { formatDate } from '@/lib/dates';
 import { cn, formatCurrencyWithCode } from '@/lib/utils';
 import { useTransactionCategories } from '@/features/expenses/hooks/useTransactionCategories';
 
@@ -43,17 +44,14 @@ export function TransactionsCard({ currencyCode }: TransactionsCardProps) {
 
   return (
     <Card>
-      <CardHeader className="pb-3">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Landmark className="text-muted-foreground h-4 w-4" />
-            <div>
-              <CardTitle className="text-sm font-medium">Bank Transactions</CardTitle>
-              <CardDescription className="text-xs">
-                {categorizedCount} of {transactions.length} assigned to a spending category · last 6
-                months
-              </CardDescription>
-            </div>
+      <CardHeader className="flex flex-row items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <Landmark className="text-muted-foreground size-4 shrink-0" />
+          <div>
+            <CardTitle>Bank Transactions</CardTitle>
+            <CardDescription>
+              {categorizedCount} of {transactions.length} assigned to a category · last 6 months
+            </CardDescription>
           </div>
         </div>
       </CardHeader>
@@ -95,7 +93,7 @@ export function TransactionsCard({ currencyCode }: TransactionsCardProps) {
                     </Badge>
                   )}
                 </div>
-                <span className="text-muted-foreground text-xs">{t.date}</span>
+                <span className="text-muted-foreground text-xs">{formatDate(t.date)}</span>
               </div>
               <span
                 className={cn(

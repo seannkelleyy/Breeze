@@ -51,8 +51,6 @@ erDiagram
         uuid max_tax_bracket_id FK
         filing_status filing_status
         payoff_strategy payoff_strategy
-        boolean budget_enabled
-        "numeric(12,2)" monthly_expenses
         boolean setup_completed
         boolean disclaimer_accepted
         timestamptz disclaimer_accepted_at

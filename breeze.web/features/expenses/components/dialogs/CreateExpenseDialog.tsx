@@ -12,6 +12,7 @@ import { ExpenseInput, ExpenseFormData, expenseFormSchema } from '@/features/exp
 import { FormSelectField } from '@/components/common/form/FormSelectField';
 import { Button } from '@/components/ui/button';
 import { useCurrentUser } from '@/lib/providers/CurrentUserProvider';
+import { todayISO } from '@/lib/dates';
 
 /**
  * @returns {JSX.Element} The CreateExpenseDialog component.
@@ -26,7 +27,7 @@ export const CreateExpenseDialog = () => {
     mode: 'onChange',
     defaultValues: {
       amount: '',
-      date: new Date().toISOString().split('T')[0],
+      date: todayISO(),
       description: '',
       splits: [
         {

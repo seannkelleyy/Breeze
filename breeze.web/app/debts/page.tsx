@@ -23,14 +23,15 @@ import { FormattedNumberInput } from '@/components/common/form/FormattedNumberIn
 import BreezeLineChart from '@/components/common/charts/BreezeLineChart';
 import { useCurrentUser } from '@/lib/providers/CurrentUserProvider';
 import { useDebtPayoffPlan } from '@/features/debts/hooks/useDebtPayoffPlan';
+import { formatMonthYear, parseLocalDate } from '@/lib/dates';
 import { formatCurrencyWithCode } from '@/lib/utils';
 import { CHART_PALETTE } from '@/lib/chartPalette';
 
 const debtFreeDate = (months: number | null): string => {
   if (months === null) return 'Never at this rate';
-  const date = new Date();
-  date.setMonth(date.getMonth() + months);
-  return date.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+  const start = parseLocalDate(new Date());
+  if (!start) return '';
+  return formatMonthYear(start.add(months, 'month'));
 };
 
 export default function DebtsPage() {

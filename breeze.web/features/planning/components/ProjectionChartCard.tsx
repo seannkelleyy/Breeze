@@ -2,20 +2,20 @@ import type { ReactNode } from 'react';
 import { useState } from 'react';
 
 import { isCombinedAssetType, isLiabilityAccountType } from '../lib/config';
+import { accountLineColorAt, plannerSeriesColors } from '../lib/plannerMath';
 import type { AccountType } from '../types/account';
 import type { ProjectionRow } from '../types/projection';
 
 import { Line, ReferenceLine } from 'recharts';
 
 import { Button } from '@/components/ui/button';
+import { HelpDisclosure } from '@/components/common/HelpDisclosure';
+import { RangeSlider } from '@/components/common/RangeSlider';
 import { formatCurrencyWithCode } from '@/lib/utils';
 import BreezeLineChart from '../../../components/common/charts/BreezeLineChart';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import type { ChartConfig } from '@/components/ui/chart';
 import { useCurrentUser } from '@/lib/providers/CurrentUserProvider';
-
-// Keep in sync with the --chart-N definitions in app/globals.css.
-const CHART_COLOR_COUNT = 12;
 
 const AGGREGATE_SERIES = new Set(['totalBalance', 'investable', 'property']);
 
@@ -104,8 +104,19 @@ const ProjectionChartCard = ({
   const toggleSeries = (key: string) =>
     setVisibility((prev) => ({ ...prev, [key]: !(prev[key] ?? AGGREGATE_SERIES.has(key)) }));
 
+  const seriesColorFor = (key: string): string => {
+    if (key.startsWith('account-')) {
+      const index = Number(key.slice('account-'.length));
+      return accountLineColorAt(Number.isFinite(index) ? index : 0);
+    }
+    if (key === 'totalBalance') return plannerSeriesColors.totalBalance;
+    if (key === 'investable') return plannerSeriesColors.investable;
+    if (key === 'property') return plannerSeriesColors.property;
+    return plannerSeriesColors.totalBalance;
+  };
+
   const seriesChips = [
-    { key: 'totalBalance', label: 'All Assets' },
+    { key: 'totalBalance', label: 'Total Portfolio' },
     { key: 'investable', label: 'Investable' },
     { key: 'property', label: 'Property' },
     ...sortedAccounts.map((account, index) => ({
@@ -116,7 +127,7 @@ const ProjectionChartCard = ({
 
   // Map account dataKey to account name
   const accountNameMap: Record<string, string> = {
-    totalBalance: 'All Assets',
+    totalBalance: 'Total Portfolio',
     investable: 'Investable',
     property: 'Property',
     ...Object.fromEntries(sortedAccounts.map((a, i) => [`account-${i}`, a.name])),
@@ -126,11 +137,9 @@ const ProjectionChartCard = ({
   const tooltipFormatter = (value: number, name: string) => {
     const accountName = accountNameMap[name];
     if (accountName) {
-      const index = Object.keys(accountNameMap).findIndex((k) => k === name);
-      const colorVar = `--chart-${(index + 1) % CHART_COLOR_COUNT}`;
       return (
         <span>
-          <span style={{ color: `var(${colorVar})`, fontWeight: 500 }}>{accountName}</span>:{' '}
+          <span style={{ color: seriesColorFor(name), fontWeight: 500 }}>{accountName}</span>:{' '}
           {formatCurrency(Number(value))}
         </span>
       );
@@ -162,48 +171,49 @@ const ProjectionChartCard = ({
         <div>
           <CardTitle>Projection Chart</CardTitle>
           <CardDescription>
-            Total portfolio plus each account from age {currentAge} to {projectionEndAge}
-            {projectionEndAge > targetAge ? ' (including post-retirement drawdown)' : ''}.
+            Portfolio balance by age, {currentAge}–{projectionEndAge}.
           </CardDescription>
+          <HelpDisclosure label="How to read this chart" className="mt-1">
+            <p>
+              Lines track the total portfolio plus each account. Investable excludes home and
+              vehicle equity; property shows that equity separately.
+            </p>
+            <p>
+              Market adjustment shifts every account&apos;s annual return by the same amount.
+              Portfolio growth rates are balance-weighted averages of the visible series.
+            </p>
+            {projectionEndAge > targetAge ? (
+              <p>Years past retirement include drawdown from the portfolio.</p>
+            ) : null}
+          </HelpDisclosure>
         </div>
         {toggleControl}
       </CardHeader>
       {!collapsed ? (
         <CardContent>
-          <div className="mb-4 flex items-center gap-3">
-            <span className="text-muted-foreground text-xs">Retirement age:</span>
-            <input
-              type="range"
-              min={currentAge + 1}
-              max={95}
-              step={1}
-              value={retirementAge}
-              onChange={(e) => {
-                const age = Number(e.target.value);
-                setRetirementAge(age);
-                if (age > projectionEndAge) setProjectionEndAge(age);
-              }}
-              className="accent-primary h-1.5 flex-1 cursor-pointer"
-            />
-            <span className="w-16 text-right text-xs font-medium">Age {retirementAge}</span>
-          </div>
-          <div className="mb-4 flex items-center gap-3">
-            <span className="text-muted-foreground text-xs">Market adjustment:</span>
-            <input
-              type="range"
-              min={-5}
-              max={0}
-              step={0.25}
-              value={marketAdjustment}
-              onChange={(e) => setMarketAdjustment(Number(e.target.value))}
-              className="accent-destructive h-1.5 flex-1 cursor-pointer"
-            />
-            <span
-              className={`w-16 text-right text-xs font-medium ${marketAdjustment < 0 ? 'text-destructive' : ''}`}
-            >
-              {marketAdjustment === 0 ? 'Base' : `${marketAdjustment}%/yr`}
-            </span>
-          </div>
+          <RangeSlider
+            label="Retirement age"
+            min={currentAge + 1}
+            max={95}
+            value={retirementAge}
+            onChange={(age) => {
+              setRetirementAge(age);
+              if (age > projectionEndAge) setProjectionEndAge(age);
+            }}
+            valueLabel={`Age ${retirementAge}`}
+            className="mb-4"
+          />
+          <RangeSlider
+            label="Market adjustment"
+            min={-5}
+            max={0}
+            step={0.25}
+            value={marketAdjustment}
+            onChange={setMarketAdjustment}
+            tone={marketAdjustment < 0 ? 'destructive' : 'primary'}
+            valueLabel={marketAdjustment === 0 ? 'Base' : `${marketAdjustment}%/yr`}
+            className="mb-4"
+          />
           {(() => {
             const segments = [
               { label: 'All', rate: portfolioAverageRates.all, visible: isVisible('totalBalance') },
@@ -230,19 +240,15 @@ const ProjectionChartCard = ({
               </p>
             );
           })()}
-          <div className="mb-4 flex items-center gap-3">
-            <span className="text-muted-foreground text-xs">Projection range:</span>
-            <input
-              type="range"
-              min={targetAge}
-              max={95}
-              step={1}
-              value={projectionEndAge}
-              onChange={(e) => setProjectionEndAge(Number(e.target.value))}
-              className="accent-primary h-1.5 flex-1 cursor-pointer"
-            />
-            <span className="w-16 text-right text-xs font-medium">Age {projectionEndAge}</span>
-          </div>
+          <RangeSlider
+            label="Projection range"
+            min={targetAge}
+            max={95}
+            value={projectionEndAge}
+            onChange={setProjectionEndAge}
+            valueLabel={`Age ${projectionEndAge}`}
+            className="mb-4"
+          />
           <div className="mb-4 flex flex-wrap items-center gap-1.5">
             <span className="text-muted-foreground mr-1 text-xs">Show:</span>
             {seriesChips.map((chip) => (
@@ -251,8 +257,14 @@ const ProjectionChartCard = ({
                 type="button"
                 size="xs"
                 variant={isVisible(chip.key) ? 'default' : 'outline'}
+                aria-pressed={isVisible(chip.key)}
                 onClick={() => toggleSeries(chip.key)}
               >
+                <span
+                  aria-hidden
+                  className="size-2 shrink-0 rounded-full"
+                  style={{ backgroundColor: seriesColorFor(chip.key) }}
+                />
                 {chip.label}
               </Button>
             ))}
@@ -295,7 +307,7 @@ const ProjectionChartCard = ({
               <Line
                 type="monotone"
                 dataKey="totalBalance"
-                stroke="var(--chart-header)"
+                stroke={plannerSeriesColors.totalBalance}
                 strokeWidth={3}
                 dot={false}
                 strokeDasharray="6 4"
@@ -306,7 +318,7 @@ const ProjectionChartCard = ({
               <Line
                 type="monotone"
                 dataKey="investable"
-                stroke="var(--chart-2)"
+                stroke={plannerSeriesColors.investable}
                 strokeWidth={2}
                 dot={false}
                 yAxisId="left"
@@ -316,7 +328,7 @@ const ProjectionChartCard = ({
               <Line
                 type="monotone"
                 dataKey="property"
-                stroke="var(--chart-4)"
+                stroke={plannerSeriesColors.property}
                 strokeWidth={2}
                 dot={false}
                 strokeDasharray="2 2"
@@ -330,7 +342,7 @@ const ProjectionChartCard = ({
                     key={account.id}
                     type="monotone"
                     dataKey={`account-${index}`}
-                    stroke={'var(--chart-' + ((index + 1) % CHART_COLOR_COUNT) + ')'}
+                    stroke={accountLineColorAt(index)}
                     strokeWidth={2}
                     dot={false}
                     yAxisId="left"
@@ -339,26 +351,25 @@ const ProjectionChartCard = ({
             )}
           </BreezeLineChart>
           <div className="mt-3 flex flex-wrap gap-3 text-xs">
-            <div className="inline-flex items-center gap-2">
-              <span
-                className="inline-block h-2 w-6 rounded-sm"
-                style={{ backgroundColor: 'var(--chart-header)' }}
-              />
-              <span>Total Portfolio</span>
-            </div>
-            {sortedAccounts.map((account, index) => (
-              <div key={account.id} className="inline-flex items-center gap-2">
-                <span
-                  className="inline-block h-2 w-6 rounded-sm"
-                  style={{
-                    backgroundColor: 'var(--chart-' + ((index + 1) % CHART_COLOR_COUNT) + ')',
-                  }}
-                />
-                <span style={{ color: 'var(--chart-' + ((index + 1) % CHART_COLOR_COUNT) + ')' }}>
-                  {account.name}
-                </span>
-              </div>
-            ))}
+            {[
+              { key: 'totalBalance', label: 'Total Portfolio' },
+              { key: 'investable', label: 'Investable' },
+              { key: 'property', label: 'Property' },
+              ...sortedAccounts.map((account, index) => ({
+                key: `account-${index}`,
+                label: account.name || 'Unnamed',
+              })),
+            ]
+              .filter((series) => isVisible(series.key))
+              .map((series) => (
+                <div key={series.key} className="inline-flex items-center gap-2">
+                  <span
+                    className="inline-block h-2 w-6 rounded-sm"
+                    style={{ backgroundColor: seriesColorFor(series.key) }}
+                  />
+                  <span style={{ color: seriesColorFor(series.key) }}>{series.label}</span>
+                </div>
+              ))}
           </div>
         </CardContent>
       ) : null}

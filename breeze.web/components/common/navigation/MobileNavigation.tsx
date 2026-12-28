@@ -1,8 +1,14 @@
 'use client';
+import { Fragment } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
-import { routeNavItems, secondaryNavItems, visibleNavItems } from './navConfig';
+import {
+  routeNavItems,
+  visibleMobileMoreGroups,
+  visibleNavItems,
+  mobileMoreGroups,
+} from './navConfig';
 import { useCurrentUser } from '@/lib/providers/CurrentUserProvider';
 import { UserMenu } from '../auth/UserMenu';
 import Image from 'next/image';
@@ -10,6 +16,8 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { MoreHorizontal } from 'lucide-react';
@@ -20,9 +28,10 @@ export const MobileNavigation = () => {
   const { isLoaded, isSignedIn } = useCurrentUser();
   const signedIn = !isLoaded || isSignedIn;
 
-  // Bottom tab bar shows the core categories; the rest live under "More".
+  // Bottom tab bar shows four core destinations; the rest live under "More".
   const tabs = visibleNavItems(routeNavItems, signedIn);
-  const more = visibleNavItems(secondaryNavItems, signedIn);
+  const moreGroups = visibleMobileMoreGroups(mobileMoreGroups, signedIn);
+  const more = moreGroups.flatMap((group) => group.items);
 
   const isActive = (to: string) => (to === '/' ? pathname === '/' : pathname.startsWith(to));
 
@@ -42,6 +51,7 @@ export const MobileNavigation = () => {
             <Link
               key={tab.label}
               href={tab.to}
+              aria-current={active ? 'page' : undefined}
               className={cn(
                 'flex flex-1 flex-col items-center gap-0.5 py-2 text-xs transition-colors',
                 active ? 'text-primary font-medium' : 'text-muted-foreground',
@@ -53,14 +63,14 @@ export const MobileNavigation = () => {
                   active && 'bg-primary text-primary-foreground',
                 )}
               >
-                <tab.icon className="h-5 w-5" />
+                <tab.icon className="h-5 w-5" aria-hidden />
               </div>
               {tab.label}
             </Link>
           );
         })}
 
-        {/* More — secondary routes (Budget, Debts, Taxes, retirement, estimator, mortgage) */}
+        {/* More — remaining routes, grouped */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <button
@@ -78,27 +88,36 @@ export const MobileNavigation = () => {
                   more.some((item) => isActive(item.to)) && 'bg-primary text-primary-foreground',
                 )}
               >
-                <MoreHorizontal className="h-5 w-5" />
+                <MoreHorizontal className="h-5 w-5" aria-hidden />
               </div>
               More
             </button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent side="top" align="center" className="mb-2 sm:hidden">
-            {more.map((item) => {
-              const active = isActive(item.to);
-              return (
-                <DropdownMenuItem key={item.label} asChild>
-                  <Link
-                    href={item.to}
-                    title={item.title}
-                    className={cn('flex items-center gap-2', active && 'text-primary')}
-                  >
-                    <item.icon className="h-4 w-4" />
-                    {item.label}
-                  </Link>
-                </DropdownMenuItem>
-              );
-            })}
+          <DropdownMenuContent side="top" align="end" className="mb-2 w-56 sm:hidden">
+            {moreGroups.map((group, groupIndex) => (
+              <Fragment key={group.label}>
+                {groupIndex > 0 ? <DropdownMenuSeparator /> : null}
+                <DropdownMenuLabel className="text-muted-foreground text-xs font-medium">
+                  {group.label}
+                </DropdownMenuLabel>
+                {group.items.map((item) => {
+                  const active = isActive(item.to);
+                  return (
+                    <DropdownMenuItem key={item.label} asChild>
+                      <Link
+                        href={item.to}
+                        title={item.title}
+                        aria-current={active ? 'page' : undefined}
+                        className={cn('flex items-center gap-2', active && 'text-primary')}
+                      >
+                        <item.icon className="h-4 w-4" aria-hidden />
+                        {item.label}
+                      </Link>
+                    </DropdownMenuItem>
+                  );
+                })}
+              </Fragment>
+            ))}
           </DropdownMenuContent>
         </DropdownMenu>
       </nav>

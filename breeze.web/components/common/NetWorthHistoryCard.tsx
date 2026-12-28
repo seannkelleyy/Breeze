@@ -21,6 +21,7 @@ import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { EmptyState } from '@/components/common/EmptyState';
 import { FormattedNumberInput } from '@/components/common/form/FormattedNumberInput';
 import { useNetWorthSnapshots } from '@/features/planning/hooks/useNetWorthSnapshots';
+import { formatDate, todayISO } from '@/lib/dates';
 import { cn, formatCurrencyWithCode } from '@/lib/utils';
 
 interface NetWorthAccountOption {
@@ -52,7 +53,7 @@ export function NetWorthHistoryCard({ userId, currencyCode, accounts }: NetWorth
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const chartData = snapshots.map((s) => ({
-    date: s.snapshotDate.slice(0, 10),
+    date: formatDate(s.snapshotDate),
     netWorth: s.netWorth,
   }));
 
@@ -62,14 +63,14 @@ export function NetWorthHistoryCard({ userId, currencyCode, accounts }: NetWorth
 
   return (
     <Card>
-      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
+      <CardHeader className="flex flex-row items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <TrendingUp className="text-muted-foreground h-4 w-4" />
+          <TrendingUp className="text-muted-foreground size-4 shrink-0" />
           <div>
-            <CardTitle className="text-sm font-medium">Net Worth History</CardTitle>
-            <CardDescription className="text-xs">
+            <CardTitle>Net Worth History</CardTitle>
+            <CardDescription>
               {latest
-                ? `${fc(latest.netWorth)} as of ${latest.snapshotDate.slice(0, 10)}${
+                ? `${fc(latest.netWorth)} as of ${formatDate(latest.snapshotDate)}${
                     delta !== null
                       ? ` · ${delta >= 0 ? '+' : '−'}${fc(Math.abs(delta))} since last snapshot`
                       : ''
@@ -89,7 +90,7 @@ export function NetWorthHistoryCard({ userId, currencyCode, accounts }: NetWorth
           <EmptyState
             icon={TrendingUp}
             title="No snapshots yet"
-            description="Capture a snapshot now, or come back after big changes to watch the trend."
+            description="Capture a snapshot to start tracking your net worth."
           />
         ) : (
           <BreezeLineChart
@@ -120,24 +121,26 @@ export function NetWorthHistoryCard({ userId, currencyCode, accounts }: NetWorth
           </BreezeLineChart>
         )}
         {snapshots.length > 0 && (
-          <div className="mt-3 space-y-1">
+          <div className="mt-4 space-y-2">
             {snapshots
               .slice()
               .reverse()
               .slice(0, 3)
               .map((s) => (
                 <div key={s.id} className="flex items-center justify-between text-xs">
-                  <span className="text-muted-foreground">{s.snapshotDate.slice(0, 10)}</span>
+                  <span className="text-muted-foreground">{formatDate(s.snapshotDate)}</span>
                   <div className="flex items-center gap-2">
                     <span className="font-medium">{fc(s.netWorth)}</span>
                     <span className="text-muted-foreground">
-                      ({s.items.length > 0 ? `${s.items.length} accounts` : 'totals only'})
+                      {s.items.length > 0 ? `${s.items.length} accounts` : 'totals only'}
                     </span>
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="text-destructive size-6 cursor-pointer"
+                      className="text-muted-foreground hover:text-destructive size-6 cursor-pointer"
                       onClick={() => setDeletingId(s.id)}
+                      aria-label={`Delete snapshot from ${formatDate(s.snapshotDate)}`}
+                      title="Delete snapshot"
                     >
                       <Trash2 className="size-3" />
                     </Button>
@@ -202,7 +205,7 @@ function AddSnapshotDialog({
   }) => Promise<void>;
 }) {
   const fc = (v: number) => formatCurrencyWithCode(v, currencyCode, { maximumFractionDigits: 0 });
-  const [snapshotDate, setSnapshotDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [snapshotDate, setSnapshotDate] = useState(() => todayISO());
   const [mode, setMode] = useState<'totals' | 'breakdown'>(
     accounts.length > 0 ? 'breakdown' : 'totals',
   );

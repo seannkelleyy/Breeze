@@ -82,7 +82,6 @@ func main() {
 	expenseCategoryService := service.NewExpenseCategoryService(queries)
 	expenseService := service.NewExpenseService(queries, pool)
 	incomeService := service.NewIncomeService(queries)
-	recurringIncomeService := service.NewRecurringIncomeService(queries)
 	recurringExpenseService := service.NewRecurringExpenseService(queries)
 	plannerPersonService := service.NewPlannerPersonService(queries)
 	paycheckDeductionService := service.NewPaycheckDeductionService(queries)
@@ -120,7 +119,6 @@ func main() {
 		ExpenseCategoryService:   expenseCategoryService,
 		ExpenseService:           expenseService,
 		IncomeService:            incomeService,
-		RecurringIncomeService:   recurringIncomeService,
 		RecurringExpenseService:  recurringExpenseService,
 		PlannerPersonService:     plannerPersonService,
 		PaycheckDeductionService: paycheckDeductionService,

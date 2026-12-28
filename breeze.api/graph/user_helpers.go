@@ -97,12 +97,6 @@ func mapUserToModel(user *service.User) *model.User {
 		maxTaxBracketID = &value
 	}
 
-	var monthlyExpenses *string
-	if user.MonthlyExpenses != nil {
-		value := user.MonthlyExpenses.String()
-		monthlyExpenses = &value
-	}
-
 	var disclaimerAcceptedAt *string
 	if user.DisclaimerAcceptedAt != nil {
 		value := user.DisclaimerAcceptedAt.Format(time.RFC3339)
@@ -122,8 +116,6 @@ func mapUserToModel(user *service.User) *model.User {
 		MaxTaxBracketID:      maxTaxBracketID,
 		FilingStatus:         model.FilingStatus(user.FilingStatus),
 		PayoffStrategy:       model.PayoffStrategy(user.PayoffStrategy),
-		BudgetEnabled:        user.BudgetEnabled,
-		MonthlyExpenses:      monthlyExpenses,
 		SetupCompleted:       user.SetupCompleted,
 		DisclaimerAccepted:   user.DisclaimerAccepted,
 		DisclaimerAcceptedAt: disclaimerAcceptedAt,

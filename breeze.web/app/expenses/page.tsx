@@ -27,8 +27,8 @@ function ExpensesContent() {
     <PageShell>
       <PageHeader
         icon={Receipt}
-        title="Monthly Expenses"
-        subtitle="Fixed bills and flexible categories — what you expect to spend each month."
+        title="Recurring Expenses"
+        subtitle="Repeating bills you budget for, plus recent bank transactions."
       />
 
       {isLoading ? (

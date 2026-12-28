@@ -79,7 +79,7 @@ describe('ExpensesTable', () => {
     const table = tableBody();
     expect(table.getByText('Weekly groceries')).toBeInTheDocument();
     expect(table.getByText('$42.50')).toBeInTheDocument();
-    expect(table.getByText('March 15, 2026')).toBeInTheDocument();
+    expect(table.getByText('Mar 15, 2026')).toBeInTheDocument();
     expect(table.getByText('Groceries')).toBeInTheDocument();
     expect(table.getByText('One-time')).toBeInTheDocument();
   });

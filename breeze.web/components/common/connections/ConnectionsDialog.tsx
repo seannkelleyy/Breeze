@@ -18,6 +18,7 @@ import { useCurrentUser } from '@/lib/providers/CurrentUserProvider';
 import { formatCurrencyWithCode } from '@/lib/utils';
 import { CardLoader } from '@/components/common/CardLoader';
 import { EmptyState } from '@/components/common/EmptyState';
+import { formatTimestampDate } from '@/lib/dates';
 import { ErrorState } from '@/components/common/ErrorState';
 import { useAssets, useLiabilities } from '@/features/assets/hooks';
 import {
@@ -185,7 +186,7 @@ export function ConnectionsDialog({
                       {connection.institutionName || 'Connected Institution'}
                     </CardTitle>
                     <CardDescription>
-                      Connected {new Date(connection.createdAt).toLocaleDateString()}
+                      Connected {formatTimestampDate(connection.createdAt)}
                       {connection.environment && ` · ${connection.environment}`}
                     </CardDescription>
                   </div>

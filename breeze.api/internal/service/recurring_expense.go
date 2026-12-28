@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"breeze.api/internal/db/sqlc"
@@ -65,7 +66,30 @@ func NewRecurringExpenseService(queries recurringExpenseQuerier) *RecurringExpen
 	return &RecurringExpenseService{queries: queries}
 }
 
+func validateRecurringExpense(name string, amount decimal.Decimal, paydayDayOfMonth *int32, startDate time.Time, endDate *time.Time) error {
+	if strings.TrimSpace(name) == "" {
+		return fmt.Errorf("%w: name is required", ErrInvalidRecurringExpense)
+	}
+	if !amount.IsPos() {
+		return fmt.Errorf("%w: amount must be greater than 0", ErrInvalidRecurringExpense)
+	}
+	if startDate.IsZero() {
+		return fmt.Errorf("%w: start date is required", ErrInvalidRecurringExpense)
+	}
+	if paydayDayOfMonth != nil && (*paydayDayOfMonth < 1 || *paydayDayOfMonth > 31) {
+		return fmt.Errorf("%w: payday day must be between 1 and 31", ErrInvalidRecurringExpense)
+	}
+	if endDate != nil && endDate.Before(startDate) {
+		return fmt.Errorf("%w: end date must be on or after start date", ErrInvalidRecurringExpense)
+	}
+	return nil
+}
+
 func (s *RecurringExpenseService) Create(ctx context.Context, input *CreateRecurringExpenseInput) (*RecurringExpense, error) {
+	if err := validateRecurringExpense(input.Name, input.Amount, input.PaydayDayOfMonth, input.StartDate, input.EndDate); err != nil {
+		return nil, err
+	}
+
 	row, err := s.queries.CreateRecurringExpense(ctx, sqlc.CreateRecurringExpenseParams{
 		UserID:             input.UserID,
 		Name:               input.Name,
@@ -112,6 +136,10 @@ func (s *RecurringExpenseService) ListByUserID(ctx context.Context, userID uuid.
 }
 
 func (s *RecurringExpenseService) Update(ctx context.Context, userID uuid.UUID, input *UpdateRecurringExpenseInput) (*RecurringExpense, error) {
+	if err := validateRecurringExpense(input.Name, input.Amount, input.PaydayDayOfMonth, input.StartDate, input.EndDate); err != nil {
+		return nil, err
+	}
+
 	row, err := s.queries.UpdateRecurringExpense(ctx, sqlc.UpdateRecurringExpenseParams{
 		ID:                 input.ID,
 		UserID:             userID,
@@ -244,17 +272,5 @@ func mapUpdateRecurringExpenseRow(row *sqlc.RecurringExpense) RecurringExpense {
 		PersonID:           uuidFromPG(row.PersonID),
 		CreatedAt:          timestamptzToTime(row.CreatedAt),
 		UpdatedAt:          timestamptzToTime(row.UpdatedAt),
-	}
-}
-
-// RecurringIncome converts a RecurringExpense to a RecurringIncome so it can
-// be passed to the shared recurringOccurrences function.
-func (e *RecurringExpense) RecurringIncome() RecurringIncome {
-	return RecurringIncome{
-		ID:                 e.ID,
-		StartDate:          e.StartDate,
-		EndDate:            e.EndDate,
-		RecurrenceInterval: e.RecurrenceInterval,
-		PaydayDayOfMonth:   e.PaydayDayOfMonth,
 	}
 }

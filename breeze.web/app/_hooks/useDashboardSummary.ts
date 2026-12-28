@@ -6,6 +6,14 @@ import useGraphql from '@/lib/services/useGraphql';
 import { GET_ASSETS_BY_USER, GET_LIABILITIES_BY_USER } from '@/features/assets/asset.operations';
 import useGoalsApi from '@/features/goals/hooks/useGoalsApi';
 import type { Goal } from '@/features/goals/types';
+import { GET_PLANNER_PEOPLE } from '@/features/planning/plannerPeople.operations';
+import { apiAssetTypeLabel, apiLiabilityTypeLabel } from '@/features/planning/lib/typeMapping';
+
+export interface DashboardTypeBreakdown {
+  type: string;
+  label: string;
+  amount: number;
+}
 
 export interface DashboardSummary {
   totalAssets: number;
@@ -15,8 +23,9 @@ export interface DashboardSummary {
   liabilities: Array<{ name: string; value: number }>;
   assetCount: number;
   liabilityCount: number;
-  assetsByType: Record<string, number>;
-  liabilitiesByType: Record<string, number>;
+  peopleCount: number;
+  assetsByType: DashboardTypeBreakdown[];
+  liabilitiesByType: DashboardTypeBreakdown[];
   footSteps: Goal[];
   completedSteps: number;
   totalSteps: number;
@@ -25,13 +34,18 @@ export interface DashboardSummary {
   totalGoals: number;
 }
 
-/** Sums money values into per-type buckets for the expandable dashboard cards. */
-const sumByType = (items: Array<{ type: string; value: number }>): Record<string, number> => {
+/** Sums money values into per-type buckets, labelled and sorted by amount descending. */
+const sumByType = (
+  items: Array<{ type: string; value: number }>,
+  labelForType: (type: string) => string,
+): DashboardTypeBreakdown[] => {
   const totals = new Map<string, number>();
   for (const { type, value } of items) {
     totals.set(type, (totals.get(type) ?? 0) + value);
   }
-  return Object.fromEntries(totals);
+  return [...totals.entries()]
+    .map(([type, amount]) => ({ type, label: labelForType(type), amount }))
+    .sort((a, b) => b.amount - a.amount);
 };
 
 /**
@@ -46,15 +60,17 @@ export function useDashboardSummary() {
   return useQuery({
     queryKey: ['dashboard-summary', userId],
     queryFn: async (): Promise<DashboardSummary> => {
-      const [assetsResp, liabilitiesResp, goalsResp] = await Promise.all([
+      const [assetsResp, liabilitiesResp, goalsResp, peopleResp] = await Promise.all([
         request(GET_ASSETS_BY_USER),
         request(GET_LIABILITIES_BY_USER),
         getGoals(),
+        request(GET_PLANNER_PEOPLE),
       ]);
 
       const assets = assetsResp?.assets ?? [];
       const liabilities = liabilitiesResp?.liabilities ?? [];
       const goals = goalsResp ?? [];
+      const people = peopleResp?.plannerPeople ?? [];
 
       const assetValues = assets.map((a) => ({
         name: a.name,
@@ -84,11 +100,14 @@ export function useDashboardSummary() {
         liabilities: liabilityValues,
         assetCount: assets.length,
         liabilityCount: liabilities.length,
+        peopleCount: people.length,
         assetsByType: sumByType(
           assets.map((a) => ({ type: a.assetType, value: Number(a.currentValue) || 0 })),
+          apiAssetTypeLabel,
         ),
         liabilitiesByType: sumByType(
           liabilities.map((l) => ({ type: l.liabilityType, value: Number(l.currentBalance) || 0 })),
+          apiLiabilityTypeLabel,
         ),
         footSteps,
         completedSteps,

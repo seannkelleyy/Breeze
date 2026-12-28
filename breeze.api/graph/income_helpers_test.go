@@ -265,12 +265,6 @@ func TestMapIncomeToModelNil(t *testing.T) {
 	}
 }
 
-func TestMapRecurringIncomeToModelNil(t *testing.T) {
-	if mapRecurringIncomeToModel(nil) != nil {
-		t.Fatal("expected nil for nil input")
-	}
-}
-
 // ─── uuidSliceToStringSlice ────────────────────────────
 
 func TestUuidSliceToStringSlice(t *testing.T) {

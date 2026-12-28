@@ -26,8 +26,6 @@ type User struct {
 	MaxTaxBracketID      *uuid.UUID
 	FilingStatus         sqlc.FilingStatus
 	PayoffStrategy       sqlc.PayoffStrategy
-	BudgetEnabled        bool
-	MonthlyExpenses      *decimal.Decimal
 	SetupCompleted       bool
 	DisclaimerAccepted   bool
 	DisclaimerAcceptedAt *time.Time
@@ -118,8 +116,6 @@ func (s *UserService) Create(ctx context.Context, input CreateUserInput) (*User,
 		row.MaxTaxBracketID,
 		row.FilingStatus,
 		row.PayoffStrategy,
-		row.BudgetEnabled,
-		row.MonthlyExpenses,
 		row.SetupCompleted,
 		row.DisclaimerAccepted,
 		row.DisclaimerAcceptedAt,
@@ -169,8 +165,6 @@ func (s *UserService) GetByID(ctx context.Context, id uuid.UUID) (*User, error) 
 		row.MaxTaxBracketID,
 		row.FilingStatus,
 		row.PayoffStrategy,
-		row.BudgetEnabled,
-		row.MonthlyExpenses,
 		row.SetupCompleted,
 		row.DisclaimerAccepted,
 		row.DisclaimerAcceptedAt,
@@ -206,8 +200,6 @@ func (s *UserService) GetByIdentityProviderID(ctx context.Context, identityProvi
 		row.MaxTaxBracketID,
 		row.FilingStatus,
 		row.PayoffStrategy,
-		row.BudgetEnabled,
-		row.MonthlyExpenses,
 		row.SetupCompleted,
 		row.DisclaimerAccepted,
 		row.DisclaimerAcceptedAt,
@@ -242,8 +234,6 @@ func (s *UserService) List(ctx context.Context) ([]User, error) {
 			row.MaxTaxBracketID,
 			row.FilingStatus,
 			row.PayoffStrategy,
-			row.BudgetEnabled,
-			row.MonthlyExpenses,
 			row.SetupCompleted,
 			row.DisclaimerAccepted,
 			row.DisclaimerAcceptedAt,
@@ -299,8 +289,6 @@ func (s *UserService) Update(ctx context.Context, input UpdateUserInput) (*User,
 		row.MaxTaxBracketID,
 		row.FilingStatus,
 		row.PayoffStrategy,
-		row.BudgetEnabled,
-		row.MonthlyExpenses,
 		row.SetupCompleted,
 		row.DisclaimerAccepted,
 		row.DisclaimerAcceptedAt,
@@ -316,8 +304,6 @@ func (s *UserService) Update(ctx context.Context, input UpdateUserInput) (*User,
 
 type UpdateSetupInput struct {
 	ID                   uuid.UUID
-	BudgetEnabled        *bool
-	MonthlyExpenses      *decimal.Decimal
 	SetupCompleted       *bool
 	DisclaimerAccepted   *bool
 	DisclaimerAcceptedAt *time.Time
@@ -328,21 +314,6 @@ func (s *UserService) UpdateSetup(ctx context.Context, input UpdateSetupInput) (
 	current, err := s.GetByID(ctx, input.ID)
 	if err != nil {
 		return nil, fmt.Errorf("get current user: %w", err)
-	}
-
-	var monthlyExpenses pgtype.Numeric
-	if input.MonthlyExpenses != nil {
-		monthlyExpenses, err = decimalToPGNumeric(input.MonthlyExpenses)
-		if err != nil {
-			return nil, fmt.Errorf("encode monthly expenses: %w", err)
-		}
-	} else {
-		monthlyExpenses, _ = decimalToPGNumeric(current.MonthlyExpenses)
-	}
-
-	budgetEnabled := current.BudgetEnabled
-	if input.BudgetEnabled != nil {
-		budgetEnabled = *input.BudgetEnabled
 	}
 
 	setupCompleted := current.SetupCompleted
@@ -367,8 +338,6 @@ func (s *UserService) UpdateSetup(ctx context.Context, input UpdateSetupInput) (
 
 	row, err := s.queries.UpdateUserSetup(ctx, sqlc.UpdateUserSetupParams{
 		ID:                   input.ID,
-		BudgetEnabled:        budgetEnabled,
-		MonthlyExpenses:      monthlyExpenses,
 		SetupCompleted:       setupCompleted,
 		DisclaimerAccepted:   disclaimerAccepted,
 		DisclaimerAcceptedAt: disclaimerAcceptedAt,
@@ -393,8 +362,6 @@ func (s *UserService) UpdateSetup(ctx context.Context, input UpdateSetupInput) (
 		row.MaxTaxBracketID,
 		row.FilingStatus,
 		row.PayoffStrategy,
-		row.BudgetEnabled,
-		row.MonthlyExpenses,
 		row.SetupCompleted,
 		row.DisclaimerAccepted,
 		row.DisclaimerAcceptedAt,
@@ -421,8 +388,6 @@ func mapUserRecord(
 	maxTaxBracketID pgtype.UUID,
 	filingStatus sqlc.FilingStatus,
 	payoffStrategy sqlc.PayoffStrategy,
-	budgetEnabled bool,
-	monthlyExpenses pgtype.Numeric,
 	setupCompleted bool,
 	disclaimerAccepted bool,
 	disclaimerAcceptedAt pgtype.Timestamptz,
@@ -430,11 +395,6 @@ func mapUserRecord(
 	updatedAt pgtype.Timestamptz,
 ) (*User, error) {
 	deductionAmountValue, err := decimalFromPGNumeric(deductionAmount)
-	if err != nil {
-		return nil, err
-	}
-
-	monthlyExpensesValue, err := decimalFromPGNumeric(monthlyExpenses)
 	if err != nil {
 		return nil, err
 	}
@@ -452,8 +412,6 @@ func mapUserRecord(
 		MaxTaxBracketID:      uuidFromPG(maxTaxBracketID),
 		FilingStatus:         filingStatus,
 		PayoffStrategy:       payoffStrategy,
-		BudgetEnabled:        budgetEnabled,
-		MonthlyExpenses:      monthlyExpensesValue,
 		SetupCompleted:       setupCompleted,
 		DisclaimerAccepted:   disclaimerAccepted,
 		DisclaimerAcceptedAt: timestamptzToTimePtr(disclaimerAcceptedAt),

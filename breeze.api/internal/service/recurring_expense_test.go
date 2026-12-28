@@ -195,13 +195,91 @@ func TestRecurringExpenseService_Create_Error(t *testing.T) {
 
 	svc := NewRecurringExpenseService(mock)
 	result, err := svc.Create(ctx, &CreateRecurringExpenseInput{
-		UserID: uuid.New(),
-		Name:   "Test",
+		UserID:    uuid.New(),
+		Name:      "Test",
+		Amount:    mustDecimal("100.00"),
+		StartDate: time.Now(),
 	})
 
 	assert.Error(t, err)
 	assert.Nil(t, result)
 	assert.ErrorIs(t, err, dbErr)
+}
+
+func TestRecurringExpenseService_Create_Validation(t *testing.T) {
+	ctx := context.Background()
+	now := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	day := func(v int32) *int32 { return &v }
+	date := now.AddDate(0, 0, -1)
+
+	tests := []struct {
+		name  string
+		input *CreateRecurringExpenseInput
+	}{
+		{
+			name: "blank name",
+			input: &CreateRecurringExpenseInput{
+				UserID: uuid.New(), Name: "   ", Amount: mustDecimal("100.00"),
+				RecurrenceInterval: sqlc.RecurrenceIntervalMONTHLY, StartDate: now,
+			},
+		},
+		{
+			name: "zero amount",
+			input: &CreateRecurringExpenseInput{
+				UserID: uuid.New(), Name: "Rent", Amount: mustDecimal("0"),
+				RecurrenceInterval: sqlc.RecurrenceIntervalMONTHLY, StartDate: now,
+			},
+		},
+		{
+			name: "negative amount",
+			input: &CreateRecurringExpenseInput{
+				UserID: uuid.New(), Name: "Rent", Amount: mustDecimal("-10.00"),
+				RecurrenceInterval: sqlc.RecurrenceIntervalMONTHLY, StartDate: now,
+			},
+		},
+		{
+			name: "missing start date",
+			input: &CreateRecurringExpenseInput{
+				UserID: uuid.New(), Name: "Rent", Amount: mustDecimal("100.00"),
+				RecurrenceInterval: sqlc.RecurrenceIntervalMONTHLY,
+			},
+		},
+		{
+			name: "payday zero",
+			input: &CreateRecurringExpenseInput{
+				UserID: uuid.New(), Name: "Rent", Amount: mustDecimal("100.00"),
+				RecurrenceInterval: sqlc.RecurrenceIntervalMONTHLY, PaydayDayOfMonth: day(0), StartDate: now,
+			},
+		},
+		{
+			name: "payday 32",
+			input: &CreateRecurringExpenseInput{
+				UserID: uuid.New(), Name: "Rent", Amount: mustDecimal("100.00"),
+				RecurrenceInterval: sqlc.RecurrenceIntervalMONTHLY, PaydayDayOfMonth: day(32), StartDate: now,
+			},
+		},
+		{
+			name: "end date before start",
+			input: &CreateRecurringExpenseInput{
+				UserID: uuid.New(), Name: "Rent", Amount: mustDecimal("100.00"),
+				RecurrenceInterval: sqlc.RecurrenceIntervalMONTHLY, StartDate: now, EndDate: &date,
+			},
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			mock := &mockRecurringExpenseQuerier{
+				createRecurringExpenseFunc: func(context.Context, sqlc.CreateRecurringExpenseParams) (sqlc.RecurringExpense, error) {
+					t.Fatal("database should not be called for invalid input")
+					return sqlc.RecurringExpense{}, nil
+				},
+			}
+			result, err := NewRecurringExpenseService(mock).Create(ctx, tc.input)
+			assert.Nil(t, result)
+			assert.ErrorIs(t, err, ErrInvalidRecurringExpense)
+		})
+	}
 }
 
 func TestRecurringExpenseService_GetByID(t *testing.T) {
@@ -359,9 +437,11 @@ func TestRecurringExpenseService_Update_NotFound(t *testing.T) {
 	svc := NewRecurringExpenseService(mock)
 	userID := uuid.New()
 	result, err := svc.Update(ctx, userID, &UpdateRecurringExpenseInput{
-		ID:        uuid.New(),
-		Name:      "Test",
-		StartDate: time.Now(),
+		ID:                 uuid.New(),
+		Name:               "Test",
+		Amount:             mustDecimal("100.00"),
+		RecurrenceInterval: sqlc.RecurrenceIntervalMONTHLY,
+		StartDate:          time.Now(),
 	})
 
 	assert.Error(t, err)
@@ -382,9 +462,11 @@ func TestRecurringExpenseService_Update_Error(t *testing.T) {
 	svc := NewRecurringExpenseService(mock)
 	userID := uuid.New()
 	result, err := svc.Update(ctx, userID, &UpdateRecurringExpenseInput{
-		ID:        uuid.New(),
-		Name:      "Test",
-		StartDate: time.Now(),
+		ID:                 uuid.New(),
+		Name:               "Test",
+		Amount:             mustDecimal("100.00"),
+		RecurrenceInterval: sqlc.RecurrenceIntervalMONTHLY,
+		StartDate:          time.Now(),
 	})
 
 	assert.Error(t, err)
@@ -469,28 +551,4 @@ func TestRecurringExpense_MonthlyAmount(t *testing.T) {
 		e := RecurringExpense{Amount: amount, RecurrenceInterval: sqlc.RecurrenceIntervalYEARLY}
 		assert.True(t, e.MonthlyAmount().Equal(amount))
 	})
-}
-
-func TestRecurringExpense_RecurringIncome(t *testing.T) {
-	end := time.Date(2027, 1, 1, 0, 0, 0, 0, time.UTC)
-	personID := uuid.New()
-	paydayDay := int32(15)
-	e := RecurringExpense{
-		ID:                 uuid.New(),
-		UserID:             uuid.New(),
-		Name:               "Rent",
-		Amount:             mustDecimal("1500.00"),
-		RecurrenceInterval: sqlc.RecurrenceIntervalMONTHLY,
-		PaydayDayOfMonth:   &paydayDay,
-		StartDate:          time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC),
-		EndDate:            &end,
-		PersonID:           &personID,
-	}
-
-	income := e.RecurringIncome()
-	assert.Equal(t, e.ID, income.ID)
-	assert.Equal(t, e.StartDate, income.StartDate)
-	assert.Equal(t, e.EndDate, income.EndDate)
-	assert.Equal(t, e.RecurrenceInterval, income.RecurrenceInterval)
-	assert.Equal(t, e.PaydayDayOfMonth, income.PaydayDayOfMonth)
 }

@@ -1,5 +1,5 @@
 'use client';
-import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { StatCard } from '@/components/common/StatCard';
 import {
   RecurringExpenseTemplate,
   getRecurringExpensesMonthlyTotal,
@@ -18,18 +18,8 @@ export function ExpensesSummaryCard({ templates, currencyCode }: ExpensesSummary
 
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-      <Card>
-        <CardHeader className="pb-2">
-          <CardDescription className="text-muted-foreground text-xs">Monthly Total</CardDescription>
-          <CardTitle className="text-2xl">{fc(totalMonthly)}</CardTitle>
-        </CardHeader>
-      </Card>
-      <Card>
-        <CardHeader className="pb-2">
-          <CardDescription className="text-muted-foreground text-xs">Yearly Total</CardDescription>
-          <CardTitle className="text-2xl">{fc(totalYearly)}</CardTitle>
-        </CardHeader>
-      </Card>
+      <StatCard label="Monthly Total" value={fc(totalMonthly)} />
+      <StatCard label="Yearly Total" value={fc(totalYearly)} />
     </div>
   );
 }

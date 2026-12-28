@@ -3,10 +3,6 @@ import {
   CREATE_RECURRING_EXPENSE,
   UPDATE_RECURRING_EXPENSE,
   DELETE_RECURRING_EXPENSE,
-  GET_RECURRING_INCOMES,
-  CREATE_RECURRING_INCOME,
-  UPDATE_RECURRING_INCOME,
-  DELETE_RECURRING_INCOME,
 } from '@/features/recurring/recurring.operations';
 import { useCurrentUser } from '@/lib/providers/CurrentUserProvider';
 import useGraphql from '@/lib/services/useGraphql';
@@ -14,20 +10,6 @@ import { useQuery } from '@tanstack/react-query';
 import { useCallback } from 'react';
 
 export type ScheduleType = import('@/lib/gql/graphql').RecurrenceInterval;
-
-export interface RecurringIncomeTemplate {
-  id: string;
-  userId: string;
-  name: string;
-  amount: string;
-  recurrenceInterval: ScheduleType;
-  paydayDayOfMonth?: number | null;
-  startDate: string;
-  endDate?: string | null;
-  personId?: string | null;
-  createdAt: string;
-  updatedAt: string;
-}
 
 export interface RecurringExpenseTemplate {
   id: string;
@@ -88,46 +70,6 @@ export const useRecurringExpenseTemplates = () => {
 export const useRecurringTemplates = () => {
   const { request: graphqlRequest } = useGraphql();
 
-  const getRecurringIncomeTemplates = async (): Promise<RecurringIncomeTemplate[]> => {
-    const response = await graphqlRequest(GET_RECURRING_INCOMES);
-    return response.recurringIncomes;
-  };
-
-  const postRecurringIncomeTemplate = async (
-    template: Omit<RecurringIncomeTemplate, 'id' | 'userId' | 'createdAt' | 'updatedAt'>,
-  ): Promise<RecurringIncomeTemplate> => {
-    const input = {
-      name: template.name,
-      amount: template.amount,
-      recurrenceInterval: template.recurrenceInterval,
-      paydayDayOfMonth: template.paydayDayOfMonth,
-      startDate: template.startDate,
-      endDate: template.endDate,
-    } as const;
-    const response = await graphqlRequest(CREATE_RECURRING_INCOME, { input });
-    return response.createRecurringIncome;
-  };
-
-  const patchRecurringIncomeTemplate = async (
-    template: RecurringIncomeTemplate,
-  ): Promise<RecurringIncomeTemplate> => {
-    const input = {
-      id: template.id,
-      name: template.name,
-      amount: template.amount,
-      recurrenceInterval: template.recurrenceInterval,
-      paydayDayOfMonth: template.paydayDayOfMonth,
-      startDate: template.startDate,
-      endDate: template.endDate,
-    } as const;
-    const response = await graphqlRequest(UPDATE_RECURRING_INCOME, { input });
-    return response.updateRecurringIncome;
-  };
-
-  const deleteRecurringIncomeTemplate = async (id: string): Promise<void> => {
-    await graphqlRequest(DELETE_RECURRING_INCOME, { id });
-  };
-
   // Kept memoized: it is a dependency of the mount effect in
   // useRecurringExpenseManager, so a new identity per render would refetch.
   const getRecurringExpenseTemplates = useCallback(async (): Promise<
@@ -175,10 +117,6 @@ export const useRecurringTemplates = () => {
   };
 
   return {
-    getRecurringIncomeTemplates,
-    postRecurringIncomeTemplate,
-    patchRecurringIncomeTemplate,
-    deleteRecurringIncomeTemplate,
     getRecurringExpenseTemplates,
     postRecurringExpenseTemplate,
     patchRecurringExpenseTemplate,

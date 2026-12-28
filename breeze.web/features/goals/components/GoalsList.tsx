@@ -92,13 +92,11 @@ export function GoalsList({ goals }: { goals: Goal[] }) {
   if (goals.length === 0) {
     return (
       <Card>
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <CardTitle className="text-lg font-semibold">My Goals</CardTitle>
-            <Button size="sm" variant="outline" onClick={() => setShowForm((v) => !v)}>
-              <Plus className="h-4 w-4" /> Add Goal
-            </Button>
-          </div>
+        <CardHeader className="flex flex-row items-center justify-between gap-3">
+          <CardTitle>My Goals</CardTitle>
+          <Button size="sm" onClick={() => setShowForm((v) => !v)}>
+            <Plus className="h-4 w-4" /> Add Goal
+          </Button>
         </CardHeader>
         <CardContent>
           {showForm && <GoalForm onCancel={() => setShowForm(false)} />}
@@ -115,9 +113,9 @@ export function GoalsList({ goals }: { goals: Goal[] }) {
 
   return (
     <Card>
-      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
-        <CardTitle className="text-lg font-semibold">My Goals</CardTitle>
-        <Button size="sm" variant="outline" onClick={() => setShowForm((v) => !v)}>
+      <CardHeader className="flex flex-row items-center justify-between gap-3">
+        <CardTitle>My Goals</CardTitle>
+        <Button size="sm" onClick={() => setShowForm((v) => !v)}>
           <Plus className="h-4 w-4" /> Add Goal
         </Button>
       </CardHeader>

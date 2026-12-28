@@ -111,82 +111,6 @@ func updateIncomeInputFromModel(input *model.UpdateIncomeInput) (service.UpdateI
 	}, nil
 }
 
-func createRecurringIncomeInputFromModel(input *model.CreateRecurringIncomeInput) (service.CreateRecurringIncomeInput, error) {
-
-	amount, err := decimal.Parse(input.Amount)
-	if err != nil {
-		return service.CreateRecurringIncomeInput{}, fmt.Errorf("invalid amount: %w", err)
-	}
-
-	startDate, err := parseDate(input.StartDate)
-	if err != nil {
-		return service.CreateRecurringIncomeInput{}, fmt.Errorf("invalid start date: %w", err)
-	}
-
-	endDate, err := parseOptionalDate(input.EndDate)
-	if err != nil {
-		return service.CreateRecurringIncomeInput{}, err
-	}
-
-	paydayDayOfMonth := int32Ptr(input.PaydayDayOfMonth)
-
-	personID, err := parseOptionalUUID(input.PersonID)
-	if err != nil {
-		return service.CreateRecurringIncomeInput{}, err
-	}
-
-	return service.CreateRecurringIncomeInput{
-
-		Name:               input.Name,
-		Amount:             amount,
-		RecurrenceInterval: sqlc.RecurrenceInterval(input.RecurrenceInterval),
-		PaydayDayOfMonth:   paydayDayOfMonth,
-		StartDate:          startDate,
-		EndDate:            endDate,
-		PersonID:           personID,
-	}, nil
-}
-
-func updateRecurringIncomeInputFromModel(input *model.UpdateRecurringIncomeInput) (service.UpdateRecurringIncomeInput, error) {
-	id, err := uuid.Parse(input.ID)
-	if err != nil {
-		return service.UpdateRecurringIncomeInput{}, fmt.Errorf("invalid recurring income id: %w", err)
-	}
-
-	amount, err := decimal.Parse(input.Amount)
-	if err != nil {
-		return service.UpdateRecurringIncomeInput{}, fmt.Errorf("invalid amount: %w", err)
-	}
-
-	startDate, err := parseDate(input.StartDate)
-	if err != nil {
-		return service.UpdateRecurringIncomeInput{}, fmt.Errorf("invalid start date: %w", err)
-	}
-
-	endDate, err := parseOptionalDate(input.EndDate)
-	if err != nil {
-		return service.UpdateRecurringIncomeInput{}, err
-	}
-
-	paydayDayOfMonth := int32Ptr(input.PaydayDayOfMonth)
-
-	personID, err := parseOptionalUUID(input.PersonID)
-	if err != nil {
-		return service.UpdateRecurringIncomeInput{}, err
-	}
-
-	return service.UpdateRecurringIncomeInput{
-		ID:                 id,
-		Name:               input.Name,
-		Amount:             amount,
-		RecurrenceInterval: sqlc.RecurrenceInterval(input.RecurrenceInterval),
-		PaydayDayOfMonth:   paydayDayOfMonth,
-		StartDate:          startDate,
-		EndDate:            endDate,
-		PersonID:           personID,
-	}, nil
-}
-
 func mapIncomeToModel(income *service.Income) *model.Income {
 	if income == nil {
 		return nil
@@ -206,26 +130,6 @@ func mapIncomeToModel(income *service.Income) *model.Income {
 		PersonID:             uuidPtrToString(income.PersonID),
 		CreatedAt:            income.CreatedAt.Format(time.RFC3339),
 		UpdatedAt:            income.UpdatedAt.Format(time.RFC3339),
-	}
-}
-
-func mapRecurringIncomeToModel(income *service.RecurringIncome) *model.RecurringIncome {
-	if income == nil {
-		return nil
-	}
-
-	return &model.RecurringIncome{
-		ID:                 income.ID.String(),
-		UserID:             income.UserID.String(),
-		Name:               income.Name,
-		Amount:             income.Amount.String(),
-		RecurrenceInterval: model.RecurrenceInterval(income.RecurrenceInterval),
-		PaydayDayOfMonth:   int32PtrToInt(income.PaydayDayOfMonth),
-		StartDate:          income.StartDate.Format(time.RFC3339),
-		EndDate:            formatOptionalDate(income.EndDate),
-		PersonID:           uuidPtrToString(income.PersonID),
-		CreatedAt:          income.CreatedAt.Format(time.RFC3339),
-		UpdatedAt:          income.UpdatedAt.Format(time.RFC3339),
 	}
 }
 

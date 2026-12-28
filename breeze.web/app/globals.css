@@ -71,13 +71,13 @@
   --secondary-foreground: oklch(0.21 0.006 285.885);
   --muted: oklch(0.97 0 0);
   --muted-foreground: oklch(0.25 0.05 265); /* darker, more readable */
-  --accent: oklch(0.55 0.18 170); /* matches chart-2, readable accent */
-  --accent-foreground: oklch(0.205 0 0);
+  --accent: oklch(0.955 0.018 293); /* subtle hover/surface tint */
+  --accent-foreground: oklch(0.25 0.06 293);
   --destructive: oklch(0.577 0.245 27.325);
-  --success: oklch(0.5 0.577 170.581);
+  --success: oklch(0.5 0.16 160);
   --success-foreground: oklch(0.985 0 0);
-  --warning: oklch(0.75 0.183 55.934);
-  --info: oklch(0.55 0.15 250);
+  --warning: oklch(0.52 0.15 55);
+  --info: oklch(0.5 0.15 250);
   --border: oklch(0.922 0 0);
   --input: oklch(0.922 0 0);
   --ring: oklch(0.708 0 0);
@@ -112,19 +112,19 @@
   --card-foreground: oklch(0.985 0 0);
   --popover: oklch(0.205 0 0);
   --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.432 0.232 292.759);
-  --primary-foreground: oklch(0.969 0.016 293.756);
+  --primary: oklch(0.72 0.17 292.7);
+  --primary-foreground: oklch(0.145 0 0);
   --secondary: oklch(0.274 0.006 286.033);
   --secondary-foreground: oklch(0.985 0 0);
   --muted: oklch(0.269 0 0);
   --muted-foreground: oklch(0.85 0.05 265); /* lighter for dark mode */
-  --accent: oklch(0.55 0.18 170); /* matches chart-2, readable accent */
+  --accent: oklch(0.3 0.025 293); /* subtle hover/surface tint */
   --accent-foreground: oklch(0.985 0 0);
   --destructive: oklch(0.704 0.191 22.216);
-  --success: oklch(0.5 0.577 170.581);
-  --success-foreground: oklch(0.985 0 0);
-  --warning: oklch(0.75 0.183 55.934);
-  --info: oklch(0.55 0.15 250);
+  --success: oklch(0.72 0.16 160);
+  --success-foreground: oklch(0.145 0 0);
+  --warning: oklch(0.8 0.15 75);
+  --info: oklch(0.72 0.14 250);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
   --ring: oklch(0.556 0 0);
@@ -143,8 +143,8 @@
   --chart-11: oklch(0.55 0.09 60);
   --sidebar: oklch(0.205 0 0);
   --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.606 0.25 292.717);
-  --sidebar-primary-foreground: oklch(0.969 0.016 293.756);
+  --sidebar-primary: oklch(0.72 0.17 292.7);
+  --sidebar-primary-foreground: oklch(0.145 0 0);
   --sidebar-accent: oklch(0.269 0 0);
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(1 0 0 / 10%);

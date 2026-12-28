@@ -18,66 +18,6 @@ export const GET_RECURRING_EXPENSES = graphql(`
   }
 `);
 
-export const GET_RECURRING_INCOMES = graphql(`
-  query GetRecurringIncomes {
-    recurringIncomes {
-      id
-      userId
-      name
-      amount
-      recurrenceInterval
-      paydayDayOfMonth
-      startDate
-      endDate
-      personId
-      createdAt
-      updatedAt
-    }
-  }
-`);
-
-export const CREATE_RECURRING_INCOME = graphql(`
-  mutation CreateRecurringIncome($input: CreateRecurringIncomeInput!) {
-    createRecurringIncome(input: $input) {
-      id
-      userId
-      name
-      amount
-      recurrenceInterval
-      paydayDayOfMonth
-      startDate
-      endDate
-      personId
-      createdAt
-      updatedAt
-    }
-  }
-`);
-
-export const UPDATE_RECURRING_INCOME = graphql(`
-  mutation UpdateRecurringIncome($input: UpdateRecurringIncomeInput!) {
-    updateRecurringIncome(input: $input) {
-      id
-      userId
-      name
-      amount
-      recurrenceInterval
-      paydayDayOfMonth
-      startDate
-      endDate
-      personId
-      createdAt
-      updatedAt
-    }
-  }
-`);
-
-export const DELETE_RECURRING_INCOME = graphql(`
-  mutation DeleteRecurringIncome($id: ID!) {
-    deleteRecurringIncome(id: $id)
-  }
-`);
-
 export const CREATE_RECURRING_EXPENSE = graphql(`
   mutation CreateRecurringExpense($input: CreateRecurringExpenseInput!) {
     createRecurringExpense(input: $input) {

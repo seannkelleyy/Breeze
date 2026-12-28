@@ -3,6 +3,7 @@
  * employer match, IRS limits, asset appreciation/depreciation, loans, and
  * post-retirement withdrawals.
  */
+import { todayISO } from '@/lib/dates';
 import * as plannerConfig from './config';
 import * as plannerConstants from './constants';
 import { clamp } from './plannerMath';
@@ -520,7 +521,7 @@ export const getDefaultAssetFinanceDetailsForAccount = (
   const isV = account.accountType === 'vehicle';
   const v = Math.max(clamp(account.startingBalance), 1);
   return {
-    purchaseDate: account.purchaseDate ?? new Date().toISOString().slice(0, 10),
+    purchaseDate: account.purchaseDate ?? todayISO(),
     purchasePrice: account.purchasePrice ?? v,
     currentValue: v,
     annualChangeRate: isV ? -Math.max(Math.abs(account.annualRate), 0.15) : account.annualRate || 4,
@@ -532,7 +533,7 @@ export const getDefaultAssetFinanceDetailsForAccount = (
     originalLoanAmount: 0,
     loanMonthlyPayment: 0,
     loanTermYears: isV ? 5 : 30,
-    loanStartDate: new Date().toISOString().slice(0, 10),
+    loanStartDate: todayISO(),
     currentLoanBalance: 0,
   };
 };

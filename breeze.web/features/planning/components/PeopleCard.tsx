@@ -89,7 +89,7 @@ const PeopleCard = ({ collapsed }: PeopleCardProps) => {
           ))}
         </div>
         <div className="flex justify-end">
-          <Button type="button" variant="outline" onClick={handleAddPerson}>
+          <Button type="button" onClick={handleAddPerson}>
             Add Person
           </Button>
         </div>

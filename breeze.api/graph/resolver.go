@@ -24,7 +24,6 @@ type Resolver struct {
 	ExpenseCategoryService   *service.ExpenseCategoryService
 	ExpenseService           *service.ExpenseService
 	IncomeService            *service.IncomeService
-	RecurringIncomeService   *service.RecurringIncomeService
 	RecurringExpenseService  *service.RecurringExpenseService
 	PlannerPersonService     *service.PlannerPersonService
 	PaycheckDeductionService *service.PaycheckDeductionService
@@ -84,6 +83,7 @@ func (r *Resolver) mapErr(ctx context.Context, err error) error {
 		errors.Is(err, service.ErrNoSplits),
 		errors.Is(err, service.ErrSplitAmountNonPositive),
 		errors.Is(err, service.ErrInvalidScenarioInput),
+		errors.Is(err, service.ErrInvalidRecurringExpense),
 		errors.Is(err, service.ErrInsufficientHsaBalance):
 		code = errCodeValidation
 	}

@@ -39,7 +39,7 @@ instead of reusing the first.
 | − Roth savings · post-tax withholdings | Income Waterfall | Σ roth contributions + post-tax withholdings ✅ |
 | Take-home | Income Waterfall | `gross − taxes − savings − post-tax withholdings` ✅ |
 | − Debt principal paydown | Income Waterfall | Σ `getLiabilityPrincipalMonthly` (principal only) ✅ but ⚠️ I-5 |
-| Free after expenses | Income Waterfall | `takeHome − profile monthlyExpenses` ⚠️ I-6 |
+| Free after expenses | Income Waterfall | `takeHome − snapshot.monthlyExpenses` (Σ recurring templates) ✅ |
 | Savings rate (of gross income) | Income Waterfall | `(totalPlannedMonthlyInvestment × 12) ÷ snapshot.grossIncome`, capped at 100 🐛 I-5, ⚠️ I-7 |
 | Net Worth / Assets / Liabilities | Current Snapshot | equity-based for combined assets ⚠️ I-8 |
 | Progress to target | Current Snapshot | `totalStartingBalance ÷ projectedNetWorthAtTargetAge` ✅ |
@@ -98,7 +98,7 @@ instead of reusing the first.
 | Net worth history | Dashboard | stored snapshots only |
 | Budget Income / Expenses / Difference | Budget page | server Σ income rows (NET take-home per payday) vs Σ category allocations (planned) |
 | Goal progress | Goals page | Σ connected accounts' `startingBalance` ÷ target 🐛 I-10 (connected liabilities would *add*) |
-| Expenses Monthly/Yearly Total | Expenses page | Σ recurring templates normalized (weekly ×52/12 …) ✅ |
+| Expenses Monthly/Yearly Total | Recurring Expenses page | Σ recurring templates normalized (weekly ×52/12 …) ✅ |
 | Mortgage payment/interest/payoff | Mortgage page | standard annuity `P·r/(1−(1+r)⁻ⁿ)` + amortization simulation ⚠️ I-11 |
 | Retirement ladder | Retirement ladder page | server simulation: 5-year Roth rule, 10% penalty under 59, **no standard deduction, no growth** ⚠️ I-11 |
 
@@ -124,7 +124,7 @@ instead of reusing the first.
 - **I-3 "Effective rate" has five meanings**: (a) Taxes page `(federal+fica on gross)/gross`; (b) per-person waterfall `(federal on (taxable − deduction) + fica)/taxable` — which also subtracts the standard deduction from already-reduced income; (c) household `Σtaxes/Σgross`; (d) HouseholdPayPanel recomputes inline; (e) tax-planning API `federal/taxable`, no FICA.
 - **I-4 Employer match — PARTIALLY RESOLVED 2026-10-02**: the account card and footer/breakdown totals both use `getEmployerMatchMonthly` (Σ owners' salaries, monthly basis, 401(k)-only). The projection engine still uses the first owner's grown, IRS-capped salary (intentional: multi-year growth).
 - **I-5 Debt figures — RESOLVED 2026-10-02**: both surfaces now show principal only, labeled 'Debt principal paydown'.
-- **I-6 "Monthly expenses"**: budget headline = Σ allocations (planned); Future snapshot = recurring-template total; Dashboard setup = profile field. Three sources, no single definition. **(Also fixed 2026-10-02: salary-percent liabilities now resolve their payment against owner income — `getLiabilityPrincipalMonthly` takes `people`.)**
+- **I-6 "Monthly expenses" — RESOLVED 2026-12-28**: planning surfaces (Future snapshot, Income Waterfall, Dashboard setup) all use the recurring-template total; the Budget page shows that month's planned allocations. The legacy profile field was removed. **(Also fixed 2026-10-02: salary-percent liabilities now resolve their payment against owner income — `getLiabilityPrincipalMonthly` takes `people`.)**
 - **I-7 Savings rate caps**: one display caps at 100%, another (same card) doesn't.
 - **I-8 Net worth**: Dashboard = full value − loans; Future = equity for combined assets, 0 for detail-less home/vehicle; Taxes wealth map excludes property entirely; goal progress sums raw `startingBalance`.
 - **I-9 Real-mode rate conversion — FIXED 2026-10-02**: liability APR is never inflation-deflated.

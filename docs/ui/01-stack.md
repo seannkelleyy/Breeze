@@ -43,14 +43,19 @@ npm run verify     # lint + typecheck + tests + build
 ### Navigation
 
 The nav bar is driven by `components/common/navigation/navConfig.ts` as the
-single source of truth. `routeNavItems` feeds the mobile bottom tab bar,
-`secondaryNavItems` surfaces under the mobile "More" menu, and
+single source of truth. `routeNavItems` feeds the mobile bottom tab bar (four
+core destinations: Dashboard, Accounts, Budget, Future); `mobileMoreGroups`
+defines the grouped mobile "More" menu (Household, Money & taxes, Retirement &
+tools), and `secondaryNavItems` is the flat list derived from those groups.
 `standaloneNavItems` + `navGroups` (Money, Plan, Retirement) render the desktop
 bar. Every route in `navGroups` must also appear in `routeNavItems` or
 `secondaryNavItems` so mobile users can reach it; `navConfig.test.ts` guards
-this. Add new routes there and both navs pick them up. Both navs render the full
-list until Clerk resolves, then filter through `visibleNavItems` /
-`visibleNavGroups` using `isPublic` (Dashboard and Mortgage).
+this, caps the bottom bar at four tabs, and checks that every item's `title`
+matches its page heading (`label` stays concise for the nav; `title` is the
+link tooltip). Add new routes there and both navs pick them up. Both navs
+render the full list until Clerk resolves, then filter through
+`visibleNavItems` / `visibleNavGroups` / `visibleMobileMoreGroups` using
+`isPublic` (Dashboard and Mortgage).
 
 ### Shared Page Layout & UI Primitives
 
@@ -69,14 +74,86 @@ stay consistent:
 | `Stat` | Label/value/hint metric for grids inside a card (label is `text-xs uppercase muted`, value `text-lg font-semibold`). |
 | `StatCard` | Card-wrapped headline metric for page-level summary rows (`text-2xl` value, optional hint). |
 | `SectionHeading` | Section `h2` + optional description + right-aligned action for page-level sections. |
+| `RangeSlider` | Labeled range input row with a right-aligned formatted value; supports `primary` and `destructive` tones (`components/common/RangeSlider.tsx`). |
+| `HelpDisclosure` | Inline "How this works" expander for explanations longer than a sentence; keeps cards scannable and uses native `<details>` (keyboard-accessible, no state). |
+| `InfoTip` | Small info icon with a hover/focus tooltip for defining one field, column, or metric inline (shares the root `TooltipProvider` in `app/providers.tsx`). |
 | `DataCard` | Compact card row for people/accounts; edit/delete actions use ghost icon buttons (`text-muted-foreground`, destructive only on hover) with `aria-label`/`title`. |
 
 Use semantic color tokens (`text-success`, `text-warning`, `text-destructive`,
-`chart-*`) rather than hardcoded colors. Series and chart colors come from
-`lib/chartPalette.ts` (`CHART_PALETTE` / `chartColorAt`) so they reference
-`var(--chart-N)` directly and stay in sync across themes. Format digits with
+`chart-*`) rather than hardcoded colors. Semantic tokens have separate light and
+dark values: `--primary` is lightened in dark mode so `text-primary` stays
+readable, and `--accent` is a subtle hover/surface tint (not a brand color).
+Series and chart colors come from `lib/chartPalette.ts`
+(`CHART_PALETTE` / `chartColorAt`) and `features/planning/lib/plannerMath.ts`
+(`plannerSeriesColors`, `accountLineColorAt`) so they reference `var(--chart-N)`
+directly and stay in sync across themes. Format digits with
 `formatCurrencyWithCode` from `lib/utils.ts` using the user's `currencyCode` —
-never hardcode `'USD'` or build `Intl.NumberFormat` in components.
+never hardcode `'USD'` or build `Intl.NumberFormat` in components. Parse and
+format calendar dates with `lib/dates.ts` (`todayISO`, `toISODate`, `formatDate`,
+`formatMonthYear`, `formatTimestampDate`) instead of ad-hoc
+`toISOString().slice(0, 10)` or `toLocaleDateString()`, which can shift dates
+across time zones.
+
+### Design System & Layout Rules
+
+"Right elements, right place, right size." Follow these rules before adding a
+new card, metric, or action:
+
+- **Less is more.** Every block on a page must answer a question the user came
+  for. Do not duplicate navigation as quick-link cards; do not repeat a page's
+  primary content in another panel. Fewer icons, fewer borders, fewer colors.
+- **Similar = same treatment.** Same-level cards share anatomy: `CardHeader` >
+  `CardTitle` + optional one-line `CardDescription`, then `CardContent`. Do not
+  invent per-card title sizes. Page-level sections outside cards use
+  `SectionHeading`; a card owns its own title via `CardHeader` (do not wrap a
+  card in `SectionHeading` just to name it).
+- **Hierarchy is fixed by scale**, not by ad-hoc overrides:
+  - Page title: `PageHeader` (`text-2xl sm:text-3xl`, bold)
+  - Section heading: `SectionHeading` (`text-lg`, semibold)
+  - Card title: `CardTitle` default (`text-base`, medium)
+  - Body: `text-sm`
+  - Meta, hints, labels: `text-xs` (uppercase only for `Stat` labels and table
+    column headers)
+  - Hero metric: one dominant number per page (`text-3xl sm:text-4xl`, e.g.
+    Dashboard net worth)
+  - Headline metric row: `StatCard` (`text-2xl` value)
+  - In-card metric grid: `Stat` (`text-lg` value)
+- **Spacing scale** (4px base, Tailwind defaults): `gap-1` (4px) icon + label
+  only; `gap-2` (8px) tightly coupled rows; `gap-3` (12px) controls and inline
+  groups; `gap-4` (16px) card grids and card interior rhythm; `gap-6` (24px)
+  between page sections (`PageShell`); `gap-8` (32px) for major splits only.
+  Prefer `gap-*` over nested margins, and keep at least 8px between distinct
+  lines in a card — don't pack hints, badges, and rows at 2–4px.
+- **Radii:** `rounded-xl` for cards, `rounded-lg`/`rounded-md` for controls,
+  inputs, buttons, and chips, `rounded-full` for pills/toggles/progress. All
+  derive from `--radius` in `app/globals.css`.
+- **Colors:** neutral light/dark backgrounds plus **one brand hue** (purple
+  `--primary`). That single brand accent is deliberate — `--accent` is a subtle
+  hover/surface tint, not a second brand color, and `--chart-*` exists only for
+  data series. State uses semantic tokens (`--success`, `--warning`, `--info`,
+  `--destructive`) with paired dark values; never hardcode hex/rgb.
+- **Borders, not shadows:** cards use a hairline `ring-1`, sections separate
+  with spacing. Avoid decorative shadows or gradients.
+- **Action hierarchy:** one filled primary action per view (e.g. Add Goal, Add
+  Person, Add Asset, Continue Setup); supporting actions use `outline`; inline
+  or tertiary actions use `ghost`; destructive actions only use `destructive`
+  for the confirming action. Navigation shortcuts are links or muted buttons,
+  not repeated primary CTAs.
+- **Dashboard order:** net worth is the single dominant answer; assets /
+  liabilities breakdowns and net-worth history support it; setup, financial
+  order, and goals stay secondary. Do not add a quick-links grid — navigation
+  already covers it.
+
+### Copy & Disclosure
+
+Cards should be scannable in one pass; keep explanations out of the default view:
+
+- **Page subtitles** — one short sentence, optionally followed by `·`-separated metadata (year, filing status, deduction). No pitch or explanation.
+- **Card descriptions** — at most one sentence. If a concept needs more, move it behind a disclosure or tooltip.
+- **`HelpDisclosure`** (`components/common/HelpDisclosure.tsx`) — native `<details>` expander labeled "How this works" (or similar). Use for method notes, caveats, exclusions, and "what's not included" copy, e.g. the projection chart reading guide, withdrawal ordering, or tax comparison rules.
+- **`InfoTip`** — for defining a single field, column, or metric inline (e.g. `Req. Rate`, `Effective Tax Rate`, tax-treatment buckets). Tooltip text can be a sentence; keep it to one.
+- **Hints** (`Stat` / `StatCard`) — ≤ ~10 words, no parenthetical essays. If a number needs more explanation, link it to the page that drives it (e.g. "from your recurring expenses") or use a disclosure.
+- **Empty states** — say what's missing and link/action where to add it.
 
 ### Module Entry Points
 
@@ -88,8 +165,8 @@ never hardcode `'USD'` or build `Intl.NumberFormat` in components.
 - `app/taxes/` — taxes route (feature code in `features/taxes/`)
 - `app/mortgage/`, `app/debts/`, `app/retirement-income/`, `app/retirement-ladder/`, `app/tax-planning/`, `app/expenses/` — route entry points composing `features/mortgage/`, `features/debts/`, `features/retirement-access/`, `features/retirement-ladder/`, `features/taxes/`, `features/expenses/`/`features/recurring/`
 - `components/ui/` — shared shadcn components
-- `components/common/setup/` — setup wizard (auto-shows on first login)
-- `components/common/connections/` — bank connections dialog (opens from user menu, dashboard, empty states) + Plaid Link button
+- `components/common/setup/` — setup wizard (auto-shows on first login) and the shared `SETUP_STEPS` definition used by the Dashboard checklist
+- `components/common/connections/` — bank connections dialog (opens from user menu, dashboard, empty states), root-level `PlaidAutoSync`, + Plaid Link button
 
 ---
 

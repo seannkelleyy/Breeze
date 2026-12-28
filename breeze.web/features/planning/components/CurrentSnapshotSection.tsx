@@ -1,11 +1,10 @@
 'use client';
 import { InfoTip } from '@/components/common/InfoTip';
-import { SectionHeading } from '@/components/common/SectionHeading';
 import { Stat } from '@/components/common/Stat';
 import { getLiabilityPrincipalMonthly } from '../lib/plannerMath';
 import type { PlannerPerson } from '../types/person';
 import Link from 'next/link';
-import { Card, CardContent } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
 import { cn, formatCurrencyWithCode } from '@/lib/utils';
 import { isLiabilityAccountType } from '../lib/config';
@@ -78,240 +77,242 @@ export function CurrentSnapshotSection({
       : 0;
 
   return (
-    <section className="space-y-3">
-      <SectionHeading title="Current Snapshot" />
-      <Card className="bg-muted/50">
-        <CardContent className="space-y-6 p-4">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
-            <Stat
-              label="Income"
-              value={
-                <>
-                  {fc(monthlyIncome)}{' '}
-                  <span className="text-muted-foreground text-xs font-normal">per month</span>
-                </>
-              }
-              hint={`(${fc(snapshot.grossIncome)} per year)`}
-            />
-            <Stat
-              label="Expenses"
-              value={
-                <>
-                  {fc(snapshot.monthlyExpenses)}{' '}
-                  <span className="text-muted-foreground text-xs font-normal">per month</span>
-                </>
-              }
-              hint={`(${fc(snapshot.annualSpend)} per year)`}
-            />
-            <Stat
-              label="Savings"
-              value={
-                <>
-                  {fc(monthlySavings)}{' '}
-                  <span className="text-muted-foreground text-xs font-normal">per month</span>
-                </>
-              }
-              hint={`(${fc(yearlySavingsPlanned)} per year · ${currentSavingsRate.toFixed(1)}% rate)`}
-            />
-            <Stat
-              label="Emergency Fund"
-              value={fc(snapshot.emergencyFundBalance)}
-              hint={
-                snapshot.monthlyExpenses > 0
-                  ? `(${emergencyFundMonths.toFixed(1)} months of expenses)`
-                  : '(set monthly expenses to measure coverage)'
-              }
-            />
-            <Stat
-              label="Net Worth"
-              value={
-                <>
-                  {isPositiveNetWorth ? '' : '-'}
-                  {fc(Math.abs(totalStartingBalance))}
-                </>
-              }
-              valueClassName={isPositiveNetWorth ? 'text-success' : 'text-destructive'}
-              hint={`(${fc(totalAssets)} assets · ${fc(totalLiabilities)} liabilities)`}
-            />
-          </div>
+    <Card className="bg-muted/50">
+      <CardHeader>
+        <CardTitle>Current Snapshot</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-6">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+          <Stat
+            label="Income"
+            value={
+              <>
+                {fc(monthlyIncome)}{' '}
+                <span className="text-muted-foreground text-xs font-normal">per month</span>
+              </>
+            }
+            hint={`${fc(snapshot.grossIncome)} per year`}
+          />
+          <Stat
+            label="Recurring Expenses"
+            value={
+              <>
+                {fc(snapshot.monthlyExpenses)}{' '}
+                <span className="text-muted-foreground text-xs font-normal">per month</span>
+              </>
+            }
+            hint={`${fc(snapshot.annualSpend)} per year`}
+          />
+          <Stat
+            label="Savings"
+            value={
+              <>
+                {fc(monthlySavings)}{' '}
+                <span className="text-muted-foreground text-xs font-normal">per month</span>
+              </>
+            }
+            hint={`${fc(yearlySavingsPlanned)} per year · ${currentSavingsRate.toFixed(1)}% rate`}
+          />
+          <Stat
+            label="Emergency Fund"
+            value={fc(snapshot.emergencyFundBalance)}
+            hint={
+              snapshot.monthlyExpenses > 0
+                ? `${emergencyFundMonths.toFixed(1)} months of expenses`
+                : 'Set recurring expenses to measure coverage'
+            }
+          />
+          <Stat
+            label="Net Worth"
+            value={
+              <>
+                {isPositiveNetWorth ? '' : '-'}
+                {fc(Math.abs(totalStartingBalance))}
+              </>
+            }
+            valueClassName={isPositiveNetWorth ? 'text-success' : 'text-destructive'}
+            hint={`${fc(totalAssets)} assets · ${fc(totalLiabilities)} liabilities`}
+          />
+        </div>
 
-          <div className="grid grid-cols-1 gap-6 border-t pt-6 lg:grid-cols-2">
-            <div className="space-y-3">
-              <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
-                Income Waterfall
-              </p>
-              {payroll ? (
-                <div className="space-y-1">
-                  <div className="flex items-center justify-between text-sm">
-                    <span className="text-muted-foreground">
-                      Gross{' '}
-                      <InfoTip text="Household salaries and bonuses before any deductions. Employer match is not here — it never passes through your paycheck." />
+        <div className="grid grid-cols-1 gap-6 border-t pt-6 lg:grid-cols-2">
+          <div className="space-y-3">
+            <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
+              Income Waterfall
+            </p>
+            {payroll ? (
+              <div className="space-y-1">
+                <div className="flex items-center justify-between text-sm">
+                  <span className="text-muted-foreground">
+                    Gross{' '}
+                    <InfoTip text="Household salaries and bonuses before any deductions. Employer match is not here — it never passes through your paycheck." />
+                  </span>
+                  <span className="font-medium">{fc(payroll.grossMonthly)}/mo</span>
+                </div>
+                <div className="flex items-center justify-between text-sm">
+                  <span className="text-muted-foreground">
+                    − Pre-tax savings (401k, HSA){' '}
+                    <InfoTip text="Your 401(k)/HSA employee contributions. Only the pre-tax share lowers taxable income; the full amount is invested. Employer match is not included." />
+                  </span>
+                  <span>{fc(payroll.pretaxSavingsMonthly)}</span>
+                </div>
+                <div className="flex items-center justify-between text-sm">
+                  <span className="text-muted-foreground">
+                    − Pre-tax withholdings{' '}
+                    <InfoTip text="Non-account payroll deductions like insurance and FSA — add them in the People page editor. Account contributions are the line above." />
+                  </span>
+                  <span>{fc(payroll.pretaxWithholdingsMonthly)}</span>
+                </div>
+                <div className="flex items-center justify-between text-sm">
+                  <span className="text-muted-foreground">
+                    Taxes (est. {(payroll.effectiveRate * 100).toFixed(1)}% effective){' '}
+                    <InfoTip text="Estimated from current-year federal brackets on taxable income (gross minus pre-tax savings and withholdings). State/local taxes are not modeled." />
+                  </span>
+                  <span>{fc(payroll.taxesMonthly)}</span>
+                </div>
+                <div className="flex items-center justify-between text-sm">
+                  <span className="text-muted-foreground">
+                    − Roth savings · post-tax withholdings{' '}
+                    <InfoTip text="Roth 401(k)/403(b) contributions (taxed now, grow tax-free) plus post-tax payroll deductions." />
+                  </span>
+                  <span>{fc(payroll.rothSavingsMonthly + payroll.posttaxWithholdingsMonthly)}</span>
+                </div>
+                <div className="border-t pt-1">
+                  <div className="flex items-center justify-between text-sm font-medium">
+                    <span className="text-success inline-flex items-center gap-1">
+                      Take-home
+                      <InfoTip text="What lands in the bank: gross minus taxes, savings, and withholdings. Employer match is not here — it goes straight to the 401(k) without touching your paycheck." />
                     </span>
-                    <span className="font-medium">{fc(payroll.grossMonthly)}/mo</span>
+                    <span className="text-success">{fc(payroll.takeHomeMonthly)}/mo</span>
                   </div>
-                  <div className="flex items-center justify-between text-sm">
-                    <span className="text-muted-foreground">
-                      − Pre-tax savings (401k, HSA){' '}
-                      <InfoTip text="Your 401(k)/HSA employee contributions. Only the pre-tax share lowers taxable income; the full amount is invested. Employer match is not included." />
-                    </span>
-                    <span>{fc(payroll.pretaxSavingsMonthly)}</span>
-                  </div>
-                  <div className="flex items-center justify-between text-sm">
-                    <span className="text-muted-foreground">
-                      − Pre-tax withholdings{' '}
-                      <InfoTip text="Non-account payroll deductions like insurance and FSA — add them in the People page editor. Account contributions are the line above." />
-                    </span>
-                    <span>{fc(payroll.pretaxWithholdingsMonthly)}</span>
-                  </div>
-                  <div className="flex items-center justify-between text-sm">
-                    <span className="text-muted-foreground">
-                      Taxes (est. {(payroll.effectiveRate * 100).toFixed(1)}% effective){' '}
-                      <InfoTip text="Estimated from current-year federal brackets on taxable income (gross minus pre-tax savings and withholdings). State/local taxes are not modeled." />
-                    </span>
-                    <span>{fc(payroll.taxesMonthly)}</span>
-                  </div>
-                  <div className="flex items-center justify-between text-sm">
-                    <span className="text-muted-foreground">
-                      − Roth savings · post-tax withholdings{' '}
-                      <InfoTip text="Roth 401(k)/403(b) contributions (taxed now, grow tax-free) plus post-tax payroll deductions." />
-                    </span>
-                    <span>
-                      {fc(payroll.rothSavingsMonthly + payroll.posttaxWithholdingsMonthly)}
-                    </span>
-                  </div>
-                  <div className="border-t pt-1">
-                    <div className="flex items-center justify-between text-sm font-medium">
-                      <span className="text-success inline-flex items-center gap-1">
-                        Take-home
-                        <InfoTip text="What lands in the bank: gross minus taxes, savings, and withholdings. Employer match is not here — it goes straight to the 401(k) without touching your paycheck." />
-                      </span>
-                      <span className="text-success">{fc(payroll.takeHomeMonthly)}/mo</span>
-                    </div>
-                  </div>
-                  {debtPrincipalMonthly > 0 && (
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="text-muted-foreground">
-                        − Debt principal paydown{' '}
-                        <InfoTip text="The principal portion of your loan payments. It builds equity, so it counts toward the savings rate; interest is excluded." />
-                      </span>
-                      <span>{fc(debtPrincipalMonthly)}</span>
-                    </div>
-                  )}
+                </div>
+                {debtPrincipalMonthly > 0 && (
                   <div className="flex items-center justify-between text-xs">
                     <span className="text-muted-foreground">
-                      Free after expenses ({fc(snapshot.monthlyExpenses)}/mo)
+                      − Debt principal paydown{' '}
+                      <InfoTip text="The principal portion of your loan payments. It builds equity, so it counts toward the savings rate; interest is excluded." />
                     </span>
-                    <span
-                      className={cn(
-                        'font-medium',
-                        payroll.takeHomeMonthly - snapshot.monthlyExpenses >= 0
-                          ? 'text-success'
-                          : 'text-destructive',
-                      )}
+                    <span>{fc(debtPrincipalMonthly)}</span>
+                  </div>
+                )}
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-muted-foreground">
+                    Free after recurring expenses ({fc(snapshot.monthlyExpenses)}/mo)
+                  </span>
+                  <span
+                    className={cn(
+                      'font-medium',
+                      payroll.takeHomeMonthly - snapshot.monthlyExpenses >= 0
+                        ? 'text-success'
+                        : 'text-destructive',
+                    )}
+                  >
+                    {fc(payroll.takeHomeMonthly - snapshot.monthlyExpenses)}/mo
+                  </span>
+                </div>
+              </div>
+            ) : (
+              <p className="text-muted-foreground text-xs">
+                <Link
+                  href="/people"
+                  className="text-foreground underline underline-offset-2 hover:no-underline"
+                >
+                  Add people
+                </Link>{' '}
+                to model your income waterfall.
+              </p>
+            )}
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between text-xs">
+                <span className="text-muted-foreground">
+                  Savings rate (of gross income){' '}
+                  <InfoTip text="(Employee contributions + employer match + loan principal) ÷ gross. Loan interest is excluded — it is a cost, not saving." />
+                </span>
+                <span className="text-success font-medium">{savingsRateOfGross.toFixed(1)}%</span>
+              </div>
+              <Progress
+                value={savingsRateOfGross}
+                className="[&>[data-slot=progress-indicator]]:bg-success h-2"
+              />
+            </div>
+          </div>
+
+          <div className="space-y-3">
+            <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
+              Net Worth Breakdown
+            </p>
+            {hasLiabilities ? (
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-success font-medium">Assets {fc(totalAssets)}</span>
+                  <span className="text-destructive font-medium">
+                    Liabilities {fc(totalLiabilities)}
+                  </span>
+                </div>
+                <div className="bg-destructive/20 flex h-3 w-full overflow-hidden rounded-full">
+                  <div
+                    className="bg-success h-full rounded-l-full transition-all"
+                    style={{ width: `${assetPercent}%` }}
+                  />
+                  <div
+                    className="bg-destructive h-full rounded-r-full transition-all"
+                    style={{ width: `${liabilityPercent}%` }}
+                  />
+                </div>
+              </div>
+            ) : (
+              <p className="text-success text-xs font-medium">No liabilities</p>
+            )}
+
+            {assetAccounts.length > 0 && (
+              <div className="space-y-1">
+                <p className="text-muted-foreground text-xs font-medium">Assets</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {assetAccounts.map((a) => (
+                    <Link
+                      key={a.id}
+                      href="/accounts"
+                      className="bg-success/10 text-success hover:bg-success/20 rounded-md px-2 py-0.5 text-xs transition-colors"
                     >
-                      {fc(payroll.takeHomeMonthly - snapshot.monthlyExpenses)}/mo
-                    </span>
-                  </div>
+                      {a.name} ({fc(a.balance)})
+                    </Link>
+                  ))}
                 </div>
-              ) : (
-                <p className="text-muted-foreground text-xs">
-                  Add people on the People page to model your income waterfall.
-                </p>
-              )}
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="text-muted-foreground">
-                    Savings rate (of gross income){' '}
-                    <InfoTip text="(Employee contributions + employer match + loan principal) ÷ gross. Loan interest is excluded — it is a cost, not saving." />
-                  </span>
-                  <span className="text-success font-medium">{savingsRateOfGross.toFixed(1)}%</span>
-                </div>
-                <Progress
-                  value={savingsRateOfGross}
-                  className="[&>[data-slot=progress-indicator]]:bg-success h-2"
-                />
               </div>
-            </div>
+            )}
 
-            <div className="space-y-3">
-              <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
-                Net Worth Breakdown
-              </p>
-              {hasLiabilities ? (
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="text-success font-medium">Assets {fc(totalAssets)}</span>
-                    <span className="text-destructive font-medium">
-                      Liabilities {fc(totalLiabilities)}
-                    </span>
-                  </div>
-                  <div className="bg-destructive/20 flex h-3 w-full overflow-hidden rounded-full">
-                    <div
-                      className="bg-success h-full rounded-l-full transition-all"
-                      style={{ width: `${assetPercent}%` }}
-                    />
-                    <div
-                      className="bg-destructive h-full rounded-r-full transition-all"
-                      style={{ width: `${liabilityPercent}%` }}
-                    />
-                  </div>
+            {liabilityAccounts.length > 0 && (
+              <div className="space-y-1">
+                <p className="text-muted-foreground text-xs font-medium">Liabilities</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {liabilityAccounts.map((a) => (
+                    <Link
+                      key={a.id}
+                      href="/accounts"
+                      className="bg-destructive/10 text-destructive hover:bg-destructive/20 rounded-md px-2 py-0.5 text-xs transition-colors"
+                    >
+                      {a.name} ({fc(a.balance)})
+                    </Link>
+                  ))}
                 </div>
-              ) : (
-                <p className="text-success text-xs font-medium">No liabilities</p>
-              )}
-
-              {assetAccounts.length > 0 && (
-                <div className="space-y-1">
-                  <p className="text-muted-foreground text-xs font-medium">Assets</p>
-                  <div className="flex flex-wrap gap-1.5">
-                    {assetAccounts.map((a) => (
-                      <Link
-                        key={a.id}
-                        href="/accounts"
-                        className="bg-success/10 text-success hover:bg-success/20 rounded-md px-2 py-0.5 text-xs transition-colors"
-                      >
-                        {a.name} ({fc(a.balance)})
-                      </Link>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {liabilityAccounts.length > 0 && (
-                <div className="space-y-1">
-                  <p className="text-muted-foreground text-xs font-medium">Liabilities</p>
-                  <div className="flex flex-wrap gap-1.5">
-                    {liabilityAccounts.map((a) => (
-                      <Link
-                        key={a.id}
-                        href="/accounts"
-                        className="bg-destructive/10 text-destructive hover:bg-destructive/20 rounded-md px-2 py-0.5 text-xs transition-colors"
-                      >
-                        {a.name} ({fc(a.balance)})
-                      </Link>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="text-muted-foreground">
-                    Progress to target at age {targetAge}
-                  </span>
-                  <span className="font-medium">
-                    {fc(totalStartingBalance)} / {fc(projectedNetWorthAtTargetAge)}
-                  </span>
-                </div>
-                <Progress
-                  value={targetProgress}
-                  className="[&>[data-slot=progress-indicator]]:bg-info h-2"
-                />
               </div>
+            )}
+
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between text-xs">
+                <span className="text-muted-foreground">Progress to target at age {targetAge}</span>
+                <span className="font-medium">
+                  {fc(totalStartingBalance)} / {fc(projectedNetWorthAtTargetAge)}
+                </span>
+              </div>
+              <Progress
+                value={targetProgress}
+                className="[&>[data-slot=progress-indicator]]:bg-info h-2"
+              />
             </div>
           </div>
-        </CardContent>
-      </Card>
-    </section>
+        </div>
+      </CardContent>
+    </Card>
   );
 }

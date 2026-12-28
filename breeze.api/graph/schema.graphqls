@@ -21,8 +21,6 @@ type Query {
   expenses(budgetId: ID!): [Expense!]!
   income(id: ID!): Income
   incomes(budgetId: ID!): [Income!]!
-  recurringIncome(id: ID!): RecurringIncome
-  recurringIncomes: [RecurringIncome!]!
   recurringExpense(id: ID!): RecurringExpense
   recurringExpenses: [RecurringExpense!]!
   plannerPeople: [PlannerPerson!]!
@@ -66,9 +64,6 @@ type Mutation {
   createIncome(input: CreateIncomeInput!): Income!
   updateIncome(input: UpdateIncomeInput!): Income!
   deleteIncome(id: ID!): Boolean!
-  createRecurringIncome(input: CreateRecurringIncomeInput!): RecurringIncome!
-  updateRecurringIncome(input: UpdateRecurringIncomeInput!): RecurringIncome!
-  deleteRecurringIncome(id: ID!): Boolean!
   createRecurringExpense(input: CreateRecurringExpenseInput!): RecurringExpense!
   updateRecurringExpense(input: UpdateRecurringExpenseInput!): RecurringExpense!
   deleteRecurringExpense(id: ID!): Boolean!
@@ -205,8 +200,6 @@ type User {
   maxTaxBracketId: ID
   filingStatus: FilingStatus!
   payoffStrategy: PayoffStrategy!
-  budgetEnabled: Boolean!
-  monthlyExpenses: String
   setupCompleted: Boolean!
   disclaimerAccepted: Boolean!
   disclaimerAcceptedAt: String
@@ -240,8 +233,6 @@ input UpdateUserInput {
 }
 
 input UpdateUserSetupInput {
-  budgetEnabled: Boolean
-  monthlyExpenses: String
   setupCompleted: Boolean
   disclaimerAccepted: Boolean
   disclaimerAcceptedAt: String
@@ -372,20 +363,6 @@ type Income {
   sourceTemplateId: ID
   sourceOccurrenceDate: String
   generationMonth: String
-  personId: ID
-  createdAt: String!
-  updatedAt: String!
-}
-
-type RecurringIncome {
-  id: ID!
-  userId: ID!
-  name: String!
-  amount: String!
-  recurrenceInterval: RecurrenceInterval!
-  paydayDayOfMonth: Int
-  startDate: String!
-  endDate: String
   personId: ID
   createdAt: String!
   updatedAt: String!
@@ -610,27 +587,6 @@ input UpdateIncomeInput {
   sourceTemplateId: ID
   sourceOccurrenceDate: String
   generationMonth: String
-  personId: ID
-}
-
-input CreateRecurringIncomeInput {
-  name: String!
-  amount: String!
-  recurrenceInterval: RecurrenceInterval!
-  paydayDayOfMonth: Int
-  startDate: String!
-  endDate: String
-  personId: ID
-}
-
-input UpdateRecurringIncomeInput {
-  id: ID!
-  name: String!
-  amount: String!
-  recurrenceInterval: RecurrenceInterval!
-  paydayDayOfMonth: Int
-  startDate: String!
-  endDate: String
   personId: ID
 }
 

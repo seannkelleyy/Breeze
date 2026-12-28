@@ -30,6 +30,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { formatCurrencyWithCode } from '@/lib/utils';
+import { HelpDisclosure } from '@/components/common/HelpDisclosure';
 import { InfoTip } from '@/components/common/InfoTip';
 
 export default function TaxesPage() {
@@ -102,7 +103,11 @@ function TaxesContent() {
       <PageHeader
         icon={Percent}
         title="Taxes"
-        subtitle={`Where your household income lands in the federal bracket ladder — and what your pre-tax choices do about it.${taxTables ? ` ${taxTables.year} brackets ·` : ''} ${filingStatusLabel} · ${deductionLabel} deduction.`}
+        subtitle={
+          taxTables
+            ? `${taxTables.year} federal brackets · ${filingStatusLabel} · ${deductionLabel} deduction`
+            : 'Where your income lands in the federal brackets.'
+        }
       >
         <div className="flex items-center gap-2">
           <span className="text-muted-foreground text-xs">Filing status</span>
@@ -143,10 +148,14 @@ function TaxesContent() {
           <Card>
             <CardHeader>
               <CardTitle>The pre-tax effect</CardTitle>
-              <CardDescription>
-                Same income, two worlds: with and without the tax-advantaged moves you make during
-                the year.
-              </CardDescription>
+              <CardDescription>Same income, with and without your pre-tax moves.</CardDescription>
+              <HelpDisclosure label="What the two bars compare" className="mt-1">
+                <p>
+                  &ldquo;Just income&rdquo; taxes your full gross income with no reductions.
+                  &ldquo;Your setup today&rdquo; applies the pre-tax 401(k)/HSA contributions,
+                  payroll withholdings, and deduction from the next card.
+                </p>
+              </HelpDisclosure>
             </CardHeader>
             <CardContent className="space-y-6">
               <TaxScenarioColumns
@@ -183,9 +192,7 @@ function TaxesContent() {
           <Card>
             <CardHeader>
               <CardTitle>What you&apos;re doing to lower your taxes</CardTitle>
-              <CardDescription>
-                Everything the &ldquo;Your setup today&rdquo; bar strips out before brackets apply.
-              </CardDescription>
+              <CardDescription>What comes out of income before brackets apply.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-3 text-sm">
               <div className="flex items-center justify-between">
@@ -211,21 +218,19 @@ function TaxesContent() {
                 </span>
                 <span className="font-medium">{fc(current.deduction)}/yr</span>
               </div>
-              <p className="text-muted-foreground border-t pt-3 text-xs">
-                Employer match never appears here — it isn&apos;t income to you and doesn&apos;t
-                affect your taxes. Roth contributions are also absent: they&apos;re taxed now and
-                grow tax-free.
-              </p>
+              <HelpDisclosure label="What's not included" className="border-t pt-3">
+                <p>
+                  Employer match isn&apos;t income to you and doesn&apos;t affect your taxes. Roth
+                  contributions are also excluded — they&apos;re taxed now and grow tax-free.
+                </p>
+              </HelpDisclosure>
             </CardContent>
           </Card>
 
           <Card>
             <CardHeader>
               <CardTitle>Wealth by tax treatment</CardTitle>
-              <CardDescription>
-                Where your investment wealth sits today — the map you&apos;ll use to plan retirement
-                withdrawals.
-              </CardDescription>
+              <CardDescription>Your investment wealth by how it&apos;s taxed.</CardDescription>
             </CardHeader>
             <CardContent>
               <WealthByTreatmentBar

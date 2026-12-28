@@ -13,12 +13,12 @@ import {
   getSortedRowModel,
   useReactTable,
 } from '@tanstack/react-table';
-import dayjs from 'dayjs';
 import { ArrowUpDown } from 'lucide-react';
 
 import { useBudgetContext } from '@/features/budget/providers';
 import { useCurrentUser } from '@/lib/providers/CurrentUserProvider';
 import { EmptyState } from '@/components/common/EmptyState';
+import { formatDate, parseLocalDate, todayISO } from '@/lib/dates';
 import { formatCurrencyWithCode } from '@/lib/utils';
 
 import { EditExpenseDialog } from './dialogs/EditExpenseDialog';
@@ -100,7 +100,7 @@ export const ExpensesTable = () => {
       },
       cell: ({ row }) => {
         const date = row.getValue('date') as string | number | Date | null | undefined;
-        return dayjs(date).format('MMMM D, YYYY');
+        return formatDate(date);
       },
     },
     {
@@ -135,9 +135,9 @@ export const ExpensesTable = () => {
       cell: ({ row }) => {
         const expense = row.original as Expense;
         if (expense.sourceType === 'RECURRING_TEMPLATE') {
-          const expenseDate = dayjs(expense.date);
-          const today = dayjs().startOf('day');
-          if (expenseDate.isAfter(today)) {
+          const expenseDate = parseLocalDate(expense.date);
+          const today = parseLocalDate(todayISO());
+          if (expenseDate && today && expenseDate.isAfter(today, 'day')) {
             return <Badge variant="outline">Upcoming</Badge>;
           }
           return <Badge variant="secondary">Recurring</Badge>;

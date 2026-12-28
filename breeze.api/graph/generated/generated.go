@@ -236,7 +236,6 @@ type ComplexityRoot struct {
 		CreateLiability                 func(childComplexity int, input model.CreateLiabilityInput) int
 		CreateNetWorthSnapshot          func(childComplexity int, input model.CreateNetWorthSnapshotInput) int
 		CreateRecurringExpense          func(childComplexity int, input model.CreateRecurringExpenseInput) int
-		CreateRecurringIncome           func(childComplexity int, input model.CreateRecurringIncomeInput) int
 		CreateRothConversion            func(childComplexity int, input model.CreateRothConversionInput) int
 		CreateTaxBracket                func(childComplexity int, input model.CreateTaxBracketInput) int
 		CreateTransaction               func(childComplexity int, input model.CreateTransactionInput) int
@@ -255,7 +254,6 @@ type ComplexityRoot struct {
 		DeletePlaidConnection           func(childComplexity int, id string) int
 		DeletePlannerPerson             func(childComplexity int, id string) int
 		DeleteRecurringExpense          func(childComplexity int, id string) int
-		DeleteRecurringIncome           func(childComplexity int, id string) int
 		DeleteRothConversion            func(childComplexity int, id string) int
 		DeleteTaxBracket                func(childComplexity int, id string) int
 		DeleteTransaction               func(childComplexity int, id string) int
@@ -274,7 +272,6 @@ type ComplexityRoot struct {
 		UpdateLiability                 func(childComplexity int, input model.UpdateLiabilityInput) int
 		UpdateNetWorthSnapshot          func(childComplexity int, input model.UpdateNetWorthSnapshotInput) int
 		UpdateRecurringExpense          func(childComplexity int, input model.UpdateRecurringExpenseInput) int
-		UpdateRecurringIncome           func(childComplexity int, input model.UpdateRecurringIncomeInput) int
 		UpdateTaxBracket                func(childComplexity int, input model.UpdateTaxBracketInput) int
 		UpdateUser                      func(childComplexity int, input model.UpdateUserInput) int
 		UpdateUserSetup                 func(childComplexity int, input model.UpdateUserSetupInput) int
@@ -395,8 +392,6 @@ type ComplexityRoot struct {
 		PlannerPeople             func(childComplexity int) int
 		RecurringExpense          func(childComplexity int, id string) int
 		RecurringExpenses         func(childComplexity int) int
-		RecurringIncome           func(childComplexity int, id string) int
-		RecurringIncomes          func(childComplexity int) int
 		RetirementAccess          func(childComplexity int) int
 		TaxBracket                func(childComplexity int, id string) int
 		TaxBrackets               func(childComplexity int, year int, filingStatus model.FilingStatus) int
@@ -405,20 +400,6 @@ type ComplexityRoot struct {
 	}
 
 	RecurringExpense struct {
-		Amount             func(childComplexity int) int
-		CreatedAt          func(childComplexity int) int
-		EndDate            func(childComplexity int) int
-		ID                 func(childComplexity int) int
-		Name               func(childComplexity int) int
-		PaydayDayOfMonth   func(childComplexity int) int
-		PersonID           func(childComplexity int) int
-		RecurrenceInterval func(childComplexity int) int
-		StartDate          func(childComplexity int) int
-		UpdatedAt          func(childComplexity int) int
-		UserID             func(childComplexity int) int
-	}
-
-	RecurringIncome struct {
 		Amount             func(childComplexity int) int
 		CreatedAt          func(childComplexity int) int
 		EndDate            func(childComplexity int) int
@@ -510,7 +491,6 @@ type ComplexityRoot struct {
 	}
 
 	User struct {
-		BudgetEnabled        func(childComplexity int) int
 		CreatedAt            func(childComplexity int) int
 		CurrencyType         func(childComplexity int) int
 		DeductionAmount      func(childComplexity int) int
@@ -523,7 +503,6 @@ type ComplexityRoot struct {
 		IdentityProviderID   func(childComplexity int) int
 		InflationRate        func(childComplexity int) int
 		MaxTaxBracketID      func(childComplexity int) int
-		MonthlyExpenses      func(childComplexity int) int
 		PayoffStrategy       func(childComplexity int) int
 		ReturnType           func(childComplexity int) int
 		SafeWithdrawalRate   func(childComplexity int) int
@@ -563,9 +542,6 @@ type MutationResolver interface {
 	CreateIncome(ctx context.Context, input model.CreateIncomeInput) (*model.Income, error)
 	UpdateIncome(ctx context.Context, input model.UpdateIncomeInput) (*model.Income, error)
 	DeleteIncome(ctx context.Context, id string) (bool, error)
-	CreateRecurringIncome(ctx context.Context, input model.CreateRecurringIncomeInput) (*model.RecurringIncome, error)
-	UpdateRecurringIncome(ctx context.Context, input model.UpdateRecurringIncomeInput) (*model.RecurringIncome, error)
-	DeleteRecurringIncome(ctx context.Context, id string) (bool, error)
 	CreateRecurringExpense(ctx context.Context, input model.CreateRecurringExpenseInput) (*model.RecurringExpense, error)
 	UpdateRecurringExpense(ctx context.Context, input model.UpdateRecurringExpenseInput) (*model.RecurringExpense, error)
 	DeleteRecurringExpense(ctx context.Context, id string) (bool, error)
@@ -618,8 +594,6 @@ type QueryResolver interface {
 	Expenses(ctx context.Context, budgetID string) ([]*model.Expense, error)
 	Income(ctx context.Context, id string) (*model.Income, error)
 	Incomes(ctx context.Context, budgetID string) ([]*model.Income, error)
-	RecurringIncome(ctx context.Context, id string) (*model.RecurringIncome, error)
-	RecurringIncomes(ctx context.Context) ([]*model.RecurringIncome, error)
 	RecurringExpense(ctx context.Context, id string) (*model.RecurringExpense, error)
 	RecurringExpenses(ctx context.Context) ([]*model.RecurringExpense, error)
 	PlannerPeople(ctx context.Context) ([]*model.PlannerPerson, error)
@@ -1670,17 +1644,6 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Mutation.CreateRecurringExpense(childComplexity, args["input"].(model.CreateRecurringExpenseInput)), true
-	case "Mutation.createRecurringIncome":
-		if e.ComplexityRoot.Mutation.CreateRecurringIncome == nil {
-			break
-		}
-
-		args, err := ec.field_Mutation_createRecurringIncome_args(ctx, rawArgs)
-		if err != nil {
-			return 0, false
-		}
-
-		return e.ComplexityRoot.Mutation.CreateRecurringIncome(childComplexity, args["input"].(model.CreateRecurringIncomeInput)), true
 	case "Mutation.createRothConversion":
 		if e.ComplexityRoot.Mutation.CreateRothConversion == nil {
 			break
@@ -1879,17 +1842,6 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Mutation.DeleteRecurringExpense(childComplexity, args["id"].(string)), true
-	case "Mutation.deleteRecurringIncome":
-		if e.ComplexityRoot.Mutation.DeleteRecurringIncome == nil {
-			break
-		}
-
-		args, err := ec.field_Mutation_deleteRecurringIncome_args(ctx, rawArgs)
-		if err != nil {
-			return 0, false
-		}
-
-		return e.ComplexityRoot.Mutation.DeleteRecurringIncome(childComplexity, args["id"].(string)), true
 	case "Mutation.deleteRothConversion":
 		if e.ComplexityRoot.Mutation.DeleteRothConversion == nil {
 			break
@@ -2088,17 +2040,6 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Mutation.UpdateRecurringExpense(childComplexity, args["input"].(model.UpdateRecurringExpenseInput)), true
-	case "Mutation.updateRecurringIncome":
-		if e.ComplexityRoot.Mutation.UpdateRecurringIncome == nil {
-			break
-		}
-
-		args, err := ec.field_Mutation_updateRecurringIncome_args(ctx, rawArgs)
-		if err != nil {
-			return 0, false
-		}
-
-		return e.ComplexityRoot.Mutation.UpdateRecurringIncome(childComplexity, args["input"].(model.UpdateRecurringIncomeInput)), true
 	case "Mutation.updateTaxBracket":
 		if e.ComplexityRoot.Mutation.UpdateTaxBracket == nil {
 			break
@@ -2821,23 +2762,6 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.RecurringExpenses(childComplexity), true
-	case "Query.recurringIncome":
-		if e.ComplexityRoot.Query.RecurringIncome == nil {
-			break
-		}
-
-		args, err := ec.field_Query_recurringIncome_args(ctx, rawArgs)
-		if err != nil {
-			return 0, false
-		}
-
-		return e.ComplexityRoot.Query.RecurringIncome(childComplexity, args["id"].(string)), true
-	case "Query.recurringIncomes":
-		if e.ComplexityRoot.Query.RecurringIncomes == nil {
-			break
-		}
-
-		return e.ComplexityRoot.Query.RecurringIncomes(childComplexity), true
 	case "Query.retirementAccess":
 		if e.ComplexityRoot.Query.RetirementAccess == nil {
 			break
@@ -2955,73 +2879,6 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.RecurringExpense.UserID(childComplexity), true
-
-	case "RecurringIncome.amount":
-		if e.ComplexityRoot.RecurringIncome.Amount == nil {
-			break
-		}
-
-		return e.ComplexityRoot.RecurringIncome.Amount(childComplexity), true
-	case "RecurringIncome.createdAt":
-		if e.ComplexityRoot.RecurringIncome.CreatedAt == nil {
-			break
-		}
-
-		return e.ComplexityRoot.RecurringIncome.CreatedAt(childComplexity), true
-	case "RecurringIncome.endDate":
-		if e.ComplexityRoot.RecurringIncome.EndDate == nil {
-			break
-		}
-
-		return e.ComplexityRoot.RecurringIncome.EndDate(childComplexity), true
-	case "RecurringIncome.id":
-		if e.ComplexityRoot.RecurringIncome.ID == nil {
-			break
-		}
-
-		return e.ComplexityRoot.RecurringIncome.ID(childComplexity), true
-	case "RecurringIncome.name":
-		if e.ComplexityRoot.RecurringIncome.Name == nil {
-			break
-		}
-
-		return e.ComplexityRoot.RecurringIncome.Name(childComplexity), true
-	case "RecurringIncome.paydayDayOfMonth":
-		if e.ComplexityRoot.RecurringIncome.PaydayDayOfMonth == nil {
-			break
-		}
-
-		return e.ComplexityRoot.RecurringIncome.PaydayDayOfMonth(childComplexity), true
-	case "RecurringIncome.personId":
-		if e.ComplexityRoot.RecurringIncome.PersonID == nil {
-			break
-		}
-
-		return e.ComplexityRoot.RecurringIncome.PersonID(childComplexity), true
-	case "RecurringIncome.recurrenceInterval":
-		if e.ComplexityRoot.RecurringIncome.RecurrenceInterval == nil {
-			break
-		}
-
-		return e.ComplexityRoot.RecurringIncome.RecurrenceInterval(childComplexity), true
-	case "RecurringIncome.startDate":
-		if e.ComplexityRoot.RecurringIncome.StartDate == nil {
-			break
-		}
-
-		return e.ComplexityRoot.RecurringIncome.StartDate(childComplexity), true
-	case "RecurringIncome.updatedAt":
-		if e.ComplexityRoot.RecurringIncome.UpdatedAt == nil {
-			break
-		}
-
-		return e.ComplexityRoot.RecurringIncome.UpdatedAt(childComplexity), true
-	case "RecurringIncome.userId":
-		if e.ComplexityRoot.RecurringIncome.UserID == nil {
-			break
-		}
-
-		return e.ComplexityRoot.RecurringIncome.UserID(childComplexity), true
 
 	case "RetirementAccess.hsaReceipts":
 		if e.ComplexityRoot.RetirementAccess.HsaReceipts == nil {
@@ -3349,12 +3206,6 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 
 		return e.ComplexityRoot.Transaction.UserID(childComplexity), true
 
-	case "User.budgetEnabled":
-		if e.ComplexityRoot.User.BudgetEnabled == nil {
-			break
-		}
-
-		return e.ComplexityRoot.User.BudgetEnabled(childComplexity), true
 	case "User.createdAt":
 		if e.ComplexityRoot.User.CreatedAt == nil {
 			break
@@ -3427,12 +3278,6 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.User.MaxTaxBracketID(childComplexity), true
-	case "User.monthlyExpenses":
-		if e.ComplexityRoot.User.MonthlyExpenses == nil {
-			break
-		}
-
-		return e.ComplexityRoot.User.MonthlyExpenses(childComplexity), true
 	case "User.payoffStrategy":
 		if e.ComplexityRoot.User.PayoffStrategy == nil {
 			break
@@ -3484,7 +3329,6 @@ func (e *executableSchema) Exec(ctx context.Context) graphql.ResponseHandler {
 			graphql.NewInputUnmarshaler("CreateLiabilityInput", ec.unmarshalInputCreateLiabilityInput),
 			graphql.NewInputUnmarshaler("CreateNetWorthSnapshotInput", ec.unmarshalInputCreateNetWorthSnapshotInput),
 			graphql.NewInputUnmarshaler("CreateRecurringExpenseInput", ec.unmarshalInputCreateRecurringExpenseInput),
-			graphql.NewInputUnmarshaler("CreateRecurringIncomeInput", ec.unmarshalInputCreateRecurringIncomeInput),
 			graphql.NewInputUnmarshaler("CreateRothConversionInput", ec.unmarshalInputCreateRothConversionInput),
 			graphql.NewInputUnmarshaler("CreateTaxBracketInput", ec.unmarshalInputCreateTaxBracketInput),
 			graphql.NewInputUnmarshaler("CreateTransactionInput", ec.unmarshalInputCreateTransactionInput),
@@ -3501,7 +3345,6 @@ func (e *executableSchema) Exec(ctx context.Context) graphql.ResponseHandler {
 			graphql.NewInputUnmarshaler("UpdateLiabilityInput", ec.unmarshalInputUpdateLiabilityInput),
 			graphql.NewInputUnmarshaler("UpdateNetWorthSnapshotInput", ec.unmarshalInputUpdateNetWorthSnapshotInput),
 			graphql.NewInputUnmarshaler("UpdateRecurringExpenseInput", ec.unmarshalInputUpdateRecurringExpenseInput),
-			graphql.NewInputUnmarshaler("UpdateRecurringIncomeInput", ec.unmarshalInputUpdateRecurringIncomeInput),
 			graphql.NewInputUnmarshaler("UpdateTaxBracketInput", ec.unmarshalInputUpdateTaxBracketInput),
 			graphql.NewInputUnmarshaler("UpdateUserInput", ec.unmarshalInputUpdateUserInput),
 			graphql.NewInputUnmarshaler("UpdateUserSetupInput", ec.unmarshalInputUpdateUserSetupInput),
@@ -3606,8 +3449,6 @@ var sources = []*ast.Source{
   expenses(budgetId: ID!): [Expense!]!
   income(id: ID!): Income
   incomes(budgetId: ID!): [Income!]!
-  recurringIncome(id: ID!): RecurringIncome
-  recurringIncomes: [RecurringIncome!]!
   recurringExpense(id: ID!): RecurringExpense
   recurringExpenses: [RecurringExpense!]!
   plannerPeople: [PlannerPerson!]!
@@ -3651,9 +3492,6 @@ type Mutation {
   createIncome(input: CreateIncomeInput!): Income!
   updateIncome(input: UpdateIncomeInput!): Income!
   deleteIncome(id: ID!): Boolean!
-  createRecurringIncome(input: CreateRecurringIncomeInput!): RecurringIncome!
-  updateRecurringIncome(input: UpdateRecurringIncomeInput!): RecurringIncome!
-  deleteRecurringIncome(id: ID!): Boolean!
   createRecurringExpense(input: CreateRecurringExpenseInput!): RecurringExpense!
   updateRecurringExpense(input: UpdateRecurringExpenseInput!): RecurringExpense!
   deleteRecurringExpense(id: ID!): Boolean!
@@ -3790,8 +3628,6 @@ type User {
   maxTaxBracketId: ID
   filingStatus: FilingStatus!
   payoffStrategy: PayoffStrategy!
-  budgetEnabled: Boolean!
-  monthlyExpenses: String
   setupCompleted: Boolean!
   disclaimerAccepted: Boolean!
   disclaimerAcceptedAt: String
@@ -3825,8 +3661,6 @@ input UpdateUserInput {
 }
 
 input UpdateUserSetupInput {
-  budgetEnabled: Boolean
-  monthlyExpenses: String
   setupCompleted: Boolean
   disclaimerAccepted: Boolean
   disclaimerAcceptedAt: String
@@ -3957,20 +3791,6 @@ type Income {
   sourceTemplateId: ID
   sourceOccurrenceDate: String
   generationMonth: String
-  personId: ID
-  createdAt: String!
-  updatedAt: String!
-}
-
-type RecurringIncome {
-  id: ID!
-  userId: ID!
-  name: String!
-  amount: String!
-  recurrenceInterval: RecurrenceInterval!
-  paydayDayOfMonth: Int
-  startDate: String!
-  endDate: String
   personId: ID
   createdAt: String!
   updatedAt: String!
@@ -4195,27 +4015,6 @@ input UpdateIncomeInput {
   sourceTemplateId: ID
   sourceOccurrenceDate: String
   generationMonth: String
-  personId: ID
-}
-
-input CreateRecurringIncomeInput {
-  name: String!
-  amount: String!
-  recurrenceInterval: RecurrenceInterval!
-  paydayDayOfMonth: Int
-  startDate: String!
-  endDate: String
-  personId: ID
-}
-
-input UpdateRecurringIncomeInput {
-  id: ID!
-  name: String!
-  amount: String!
-  recurrenceInterval: RecurrenceInterval!
-  paydayDayOfMonth: Int
-  startDate: String!
-  endDate: String
   personId: ID
 }
 
@@ -5082,34 +4881,6 @@ func (ec *executionContext) childFields_RecurringExpense(ctx context.Context, fi
 	return nil, fmt.Errorf("no field named %q was found under type RecurringExpense", field.Name)
 }
 
-func (ec *executionContext) childFields_RecurringIncome(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-	switch field.Name {
-	case "id":
-		return ec.fieldContext_RecurringIncome_id(ctx, field)
-	case "userId":
-		return ec.fieldContext_RecurringIncome_userId(ctx, field)
-	case "name":
-		return ec.fieldContext_RecurringIncome_name(ctx, field)
-	case "amount":
-		return ec.fieldContext_RecurringIncome_amount(ctx, field)
-	case "recurrenceInterval":
-		return ec.fieldContext_RecurringIncome_recurrenceInterval(ctx, field)
-	case "paydayDayOfMonth":
-		return ec.fieldContext_RecurringIncome_paydayDayOfMonth(ctx, field)
-	case "startDate":
-		return ec.fieldContext_RecurringIncome_startDate(ctx, field)
-	case "endDate":
-		return ec.fieldContext_RecurringIncome_endDate(ctx, field)
-	case "personId":
-		return ec.fieldContext_RecurringIncome_personId(ctx, field)
-	case "createdAt":
-		return ec.fieldContext_RecurringIncome_createdAt(ctx, field)
-	case "updatedAt":
-		return ec.fieldContext_RecurringIncome_updatedAt(ctx, field)
-	}
-	return nil, fmt.Errorf("no field named %q was found under type RecurringIncome", field.Name)
-}
-
 func (ec *executionContext) childFields_RetirementAccess(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "hsaReceipts":
@@ -5290,10 +5061,6 @@ func (ec *executionContext) childFields_User(ctx context.Context, field graphql.
 		return ec.fieldContext_User_filingStatus(ctx, field)
 	case "payoffStrategy":
 		return ec.fieldContext_User_payoffStrategy(ctx, field)
-	case "budgetEnabled":
-		return ec.fieldContext_User_budgetEnabled(ctx, field)
-	case "monthlyExpenses":
-		return ec.fieldContext_User_monthlyExpenses(ctx, field)
 	case "setupCompleted":
 		return ec.fieldContext_User_setupCompleted(ctx, field)
 	case "disclaimerAccepted":
@@ -5600,20 +5367,6 @@ func (ec *executionContext) field_Mutation_createRecurringExpense_args(ctx conte
 	return args, nil
 }
 
-func (ec *executionContext) field_Mutation_createRecurringIncome_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
-	var err error
-	args := map[string]any{}
-	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "input",
-		func(ctx context.Context, v any) (model.CreateRecurringIncomeInput, error) {
-			return ec.unmarshalNCreateRecurringIncomeInput2breezeᚗapiᚋgraphᚋmodelᚐCreateRecurringIncomeInput(ctx, v)
-		})
-	if err != nil {
-		return nil, err
-	}
-	args["input"] = arg0
-	return args, nil
-}
-
 func (ec *executionContext) field_Mutation_createRothConversion_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
 	var err error
 	args := map[string]any{}
@@ -5853,20 +5606,6 @@ func (ec *executionContext) field_Mutation_deletePlannerPerson_args(ctx context.
 }
 
 func (ec *executionContext) field_Mutation_deleteRecurringExpense_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
-	var err error
-	args := map[string]any{}
-	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "id",
-		func(ctx context.Context, v any) (string, error) {
-			return ec.unmarshalNID2string(ctx, v)
-		})
-	if err != nil {
-		return nil, err
-	}
-	args["id"] = arg0
-	return args, nil
-}
-
-func (ec *executionContext) field_Mutation_deleteRecurringIncome_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
 	var err error
 	args := map[string]any{}
 	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "id",
@@ -6140,20 +5879,6 @@ func (ec *executionContext) field_Mutation_updateRecurringExpense_args(ctx conte
 	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "input",
 		func(ctx context.Context, v any) (model.UpdateRecurringExpenseInput, error) {
 			return ec.unmarshalNUpdateRecurringExpenseInput2breezeᚗapiᚋgraphᚋmodelᚐUpdateRecurringExpenseInput(ctx, v)
-		})
-	if err != nil {
-		return nil, err
-	}
-	args["input"] = arg0
-	return args, nil
-}
-
-func (ec *executionContext) field_Mutation_updateRecurringIncome_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
-	var err error
-	args := map[string]any{}
-	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "input",
-		func(ctx context.Context, v any) (model.UpdateRecurringIncomeInput, error) {
-			return ec.unmarshalNUpdateRecurringIncomeInput2breezeᚗapiᚋgraphᚋmodelᚐUpdateRecurringIncomeInput(ctx, v)
 		})
 	if err != nil {
 		return nil, err
@@ -6579,20 +6304,6 @@ func (ec *executionContext) field_Query_plaidConnection_args(ctx context.Context
 }
 
 func (ec *executionContext) field_Query_recurringExpense_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
-	var err error
-	args := map[string]any{}
-	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "id",
-		func(ctx context.Context, v any) (string, error) {
-			return ec.unmarshalNID2string(ctx, v)
-		})
-	if err != nil {
-		return nil, err
-	}
-	args["id"] = arg0
-	return args, nil
-}
-
-func (ec *executionContext) field_Query_recurringIncome_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
 	var err error
 	args := map[string]any{}
 	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "id",
@@ -11225,138 +10936,6 @@ func (ec *executionContext) fieldContext_Mutation_deleteIncome(ctx context.Conte
 	return fc, nil
 }
 
-func (ec *executionContext) _Mutation_createRecurringIncome(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
-	return graphql.ResolveField(
-		ctx,
-		ec.OperationContext,
-		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_Mutation_createRecurringIncome(ctx, field)
-		},
-		func(ctx context.Context) (any, error) {
-			fc := graphql.GetFieldContext(ctx)
-			return ec.Resolvers.Mutation().CreateRecurringIncome(ctx, fc.Args["input"].(model.CreateRecurringIncomeInput))
-		},
-		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v *model.RecurringIncome) graphql.Marshaler {
-			return ec.marshalNRecurringIncome2ᚖbreezeᚗapiᚋgraphᚋmodelᚐRecurringIncome(ctx, selections, v)
-		},
-		true,
-		true,
-	)
-}
-func (ec *executionContext) fieldContext_Mutation_createRecurringIncome(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	fc = &graphql.FieldContext{
-		Object:     "Mutation",
-		Field:      field,
-		IsMethod:   true,
-		IsResolver: true,
-		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.childFields_RecurringIncome(ctx, field)
-		},
-	}
-	defer func() {
-		if r := recover(); r != nil {
-			err = ec.Recover(ctx, r)
-			ec.Error(ctx, err)
-		}
-	}()
-	ctx = graphql.WithFieldContext(ctx, fc)
-	if fc.Args, err = ec.field_Mutation_createRecurringIncome_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
-		ec.Error(ctx, err)
-		return fc, err
-	}
-	return fc, nil
-}
-
-func (ec *executionContext) _Mutation_updateRecurringIncome(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
-	return graphql.ResolveField(
-		ctx,
-		ec.OperationContext,
-		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_Mutation_updateRecurringIncome(ctx, field)
-		},
-		func(ctx context.Context) (any, error) {
-			fc := graphql.GetFieldContext(ctx)
-			return ec.Resolvers.Mutation().UpdateRecurringIncome(ctx, fc.Args["input"].(model.UpdateRecurringIncomeInput))
-		},
-		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v *model.RecurringIncome) graphql.Marshaler {
-			return ec.marshalNRecurringIncome2ᚖbreezeᚗapiᚋgraphᚋmodelᚐRecurringIncome(ctx, selections, v)
-		},
-		true,
-		true,
-	)
-}
-func (ec *executionContext) fieldContext_Mutation_updateRecurringIncome(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	fc = &graphql.FieldContext{
-		Object:     "Mutation",
-		Field:      field,
-		IsMethod:   true,
-		IsResolver: true,
-		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.childFields_RecurringIncome(ctx, field)
-		},
-	}
-	defer func() {
-		if r := recover(); r != nil {
-			err = ec.Recover(ctx, r)
-			ec.Error(ctx, err)
-		}
-	}()
-	ctx = graphql.WithFieldContext(ctx, fc)
-	if fc.Args, err = ec.field_Mutation_updateRecurringIncome_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
-		ec.Error(ctx, err)
-		return fc, err
-	}
-	return fc, nil
-}
-
-func (ec *executionContext) _Mutation_deleteRecurringIncome(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
-	return graphql.ResolveField(
-		ctx,
-		ec.OperationContext,
-		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_Mutation_deleteRecurringIncome(ctx, field)
-		},
-		func(ctx context.Context) (any, error) {
-			fc := graphql.GetFieldContext(ctx)
-			return ec.Resolvers.Mutation().DeleteRecurringIncome(ctx, fc.Args["id"].(string))
-		},
-		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
-			return ec.marshalNBoolean2bool(ctx, selections, v)
-		},
-		true,
-		true,
-	)
-}
-func (ec *executionContext) fieldContext_Mutation_deleteRecurringIncome(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	fc = &graphql.FieldContext{
-		Object:     "Mutation",
-		Field:      field,
-		IsMethod:   true,
-		IsResolver: true,
-		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return nil, errors.New("field of type Boolean does not have child fields")
-		},
-	}
-	defer func() {
-		if r := recover(); r != nil {
-			err = ec.Recover(ctx, r)
-			ec.Error(ctx, err)
-		}
-	}()
-	ctx = graphql.WithFieldContext(ctx, fc)
-	if fc.Args, err = ec.field_Mutation_deleteRecurringIncome_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
-		ec.Error(ctx, err)
-		return fc, err
-	}
-	return fc, nil
-}
-
 func (ec *executionContext) _Mutation_createRecurringExpense(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -14898,82 +14477,6 @@ func (ec *executionContext) fieldContext_Query_incomes(ctx context.Context, fiel
 	return fc, nil
 }
 
-func (ec *executionContext) _Query_recurringIncome(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
-	return graphql.ResolveField(
-		ctx,
-		ec.OperationContext,
-		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_Query_recurringIncome(ctx, field)
-		},
-		func(ctx context.Context) (any, error) {
-			fc := graphql.GetFieldContext(ctx)
-			return ec.Resolvers.Query().RecurringIncome(ctx, fc.Args["id"].(string))
-		},
-		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v *model.RecurringIncome) graphql.Marshaler {
-			return ec.marshalORecurringIncome2ᚖbreezeᚗapiᚋgraphᚋmodelᚐRecurringIncome(ctx, selections, v)
-		},
-		true,
-		false,
-	)
-}
-func (ec *executionContext) fieldContext_Query_recurringIncome(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	fc = &graphql.FieldContext{
-		Object:     "Query",
-		Field:      field,
-		IsMethod:   true,
-		IsResolver: true,
-		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.childFields_RecurringIncome(ctx, field)
-		},
-	}
-	defer func() {
-		if r := recover(); r != nil {
-			err = ec.Recover(ctx, r)
-			ec.Error(ctx, err)
-		}
-	}()
-	ctx = graphql.WithFieldContext(ctx, fc)
-	if fc.Args, err = ec.field_Query_recurringIncome_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
-		ec.Error(ctx, err)
-		return fc, err
-	}
-	return fc, nil
-}
-
-func (ec *executionContext) _Query_recurringIncomes(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
-	return graphql.ResolveField(
-		ctx,
-		ec.OperationContext,
-		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_Query_recurringIncomes(ctx, field)
-		},
-		func(ctx context.Context) (any, error) {
-			return ec.Resolvers.Query().RecurringIncomes(ctx)
-		},
-		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v []*model.RecurringIncome) graphql.Marshaler {
-			return ec.marshalNRecurringIncome2ᚕᚖbreezeᚗapiᚋgraphᚋmodelᚐRecurringIncomeᚄ(ctx, selections, v)
-		},
-		true,
-		true,
-	)
-}
-func (ec *executionContext) fieldContext_Query_recurringIncomes(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	fc = &graphql.FieldContext{
-		Object:     "Query",
-		Field:      field,
-		IsMethod:   true,
-		IsResolver: true,
-		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.childFields_RecurringIncome(ctx, field)
-		},
-	}
-	return fc, nil
-}
-
 func (ec *executionContext) _Query_recurringExpense(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -15857,259 +15360,6 @@ func (ec *executionContext) _RecurringExpense_updatedAt(ctx context.Context, fie
 }
 func (ec *executionContext) fieldContext_RecurringExpense_updatedAt(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
 	return graphql.NewScalarFieldContext("RecurringExpense", field, false, false, "String")
-}
-
-func (ec *executionContext) _RecurringIncome_id(ctx context.Context, field graphql.CollectedField, obj *model.RecurringIncome) (ret graphql.Marshaler) {
-	return graphql.ResolveField(
-		ctx,
-		ec.OperationContext,
-		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_RecurringIncome_id(ctx, field)
-		},
-		func(ctx context.Context) (any, error) {
-			return obj.ID, nil
-		},
-		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
-			return ec.marshalNID2string(ctx, selections, v)
-		},
-		true,
-		true,
-	)
-}
-func (ec *executionContext) fieldContext_RecurringIncome_id(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("RecurringIncome", field, false, false, "ID")
-}
-
-func (ec *executionContext) _RecurringIncome_userId(ctx context.Context, field graphql.CollectedField, obj *model.RecurringIncome) (ret graphql.Marshaler) {
-	return graphql.ResolveField(
-		ctx,
-		ec.OperationContext,
-		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_RecurringIncome_userId(ctx, field)
-		},
-		func(ctx context.Context) (any, error) {
-			return obj.UserID, nil
-		},
-		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
-			return ec.marshalNID2string(ctx, selections, v)
-		},
-		true,
-		true,
-	)
-}
-func (ec *executionContext) fieldContext_RecurringIncome_userId(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("RecurringIncome", field, false, false, "ID")
-}
-
-func (ec *executionContext) _RecurringIncome_name(ctx context.Context, field graphql.CollectedField, obj *model.RecurringIncome) (ret graphql.Marshaler) {
-	return graphql.ResolveField(
-		ctx,
-		ec.OperationContext,
-		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_RecurringIncome_name(ctx, field)
-		},
-		func(ctx context.Context) (any, error) {
-			return obj.Name, nil
-		},
-		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
-			return ec.marshalNString2string(ctx, selections, v)
-		},
-		true,
-		true,
-	)
-}
-func (ec *executionContext) fieldContext_RecurringIncome_name(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("RecurringIncome", field, false, false, "String")
-}
-
-func (ec *executionContext) _RecurringIncome_amount(ctx context.Context, field graphql.CollectedField, obj *model.RecurringIncome) (ret graphql.Marshaler) {
-	return graphql.ResolveField(
-		ctx,
-		ec.OperationContext,
-		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_RecurringIncome_amount(ctx, field)
-		},
-		func(ctx context.Context) (any, error) {
-			return obj.Amount, nil
-		},
-		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
-			return ec.marshalNString2string(ctx, selections, v)
-		},
-		true,
-		true,
-	)
-}
-func (ec *executionContext) fieldContext_RecurringIncome_amount(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("RecurringIncome", field, false, false, "String")
-}
-
-func (ec *executionContext) _RecurringIncome_recurrenceInterval(ctx context.Context, field graphql.CollectedField, obj *model.RecurringIncome) (ret graphql.Marshaler) {
-	return graphql.ResolveField(
-		ctx,
-		ec.OperationContext,
-		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_RecurringIncome_recurrenceInterval(ctx, field)
-		},
-		func(ctx context.Context) (any, error) {
-			return obj.RecurrenceInterval, nil
-		},
-		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v model.RecurrenceInterval) graphql.Marshaler {
-			return ec.marshalNRecurrenceInterval2breezeᚗapiᚋgraphᚋmodelᚐRecurrenceInterval(ctx, selections, v)
-		},
-		true,
-		true,
-	)
-}
-func (ec *executionContext) fieldContext_RecurringIncome_recurrenceInterval(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("RecurringIncome", field, false, false, "RecurrenceInterval")
-}
-
-func (ec *executionContext) _RecurringIncome_paydayDayOfMonth(ctx context.Context, field graphql.CollectedField, obj *model.RecurringIncome) (ret graphql.Marshaler) {
-	return graphql.ResolveField(
-		ctx,
-		ec.OperationContext,
-		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_RecurringIncome_paydayDayOfMonth(ctx, field)
-		},
-		func(ctx context.Context) (any, error) {
-			return obj.PaydayDayOfMonth, nil
-		},
-		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v *int) graphql.Marshaler {
-			return ec.marshalOInt2ᚖint(ctx, selections, v)
-		},
-		true,
-		false,
-	)
-}
-func (ec *executionContext) fieldContext_RecurringIncome_paydayDayOfMonth(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("RecurringIncome", field, false, false, "Int")
-}
-
-func (ec *executionContext) _RecurringIncome_startDate(ctx context.Context, field graphql.CollectedField, obj *model.RecurringIncome) (ret graphql.Marshaler) {
-	return graphql.ResolveField(
-		ctx,
-		ec.OperationContext,
-		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_RecurringIncome_startDate(ctx, field)
-		},
-		func(ctx context.Context) (any, error) {
-			return obj.StartDate, nil
-		},
-		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
-			return ec.marshalNString2string(ctx, selections, v)
-		},
-		true,
-		true,
-	)
-}
-func (ec *executionContext) fieldContext_RecurringIncome_startDate(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("RecurringIncome", field, false, false, "String")
-}
-
-func (ec *executionContext) _RecurringIncome_endDate(ctx context.Context, field graphql.CollectedField, obj *model.RecurringIncome) (ret graphql.Marshaler) {
-	return graphql.ResolveField(
-		ctx,
-		ec.OperationContext,
-		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_RecurringIncome_endDate(ctx, field)
-		},
-		func(ctx context.Context) (any, error) {
-			return obj.EndDate, nil
-		},
-		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
-			return ec.marshalOString2ᚖstring(ctx, selections, v)
-		},
-		true,
-		false,
-	)
-}
-func (ec *executionContext) fieldContext_RecurringIncome_endDate(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("RecurringIncome", field, false, false, "String")
-}
-
-func (ec *executionContext) _RecurringIncome_personId(ctx context.Context, field graphql.CollectedField, obj *model.RecurringIncome) (ret graphql.Marshaler) {
-	return graphql.ResolveField(
-		ctx,
-		ec.OperationContext,
-		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_RecurringIncome_personId(ctx, field)
-		},
-		func(ctx context.Context) (any, error) {
-			return obj.PersonID, nil
-		},
-		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
-			return ec.marshalOID2ᚖstring(ctx, selections, v)
-		},
-		true,
-		false,
-	)
-}
-func (ec *executionContext) fieldContext_RecurringIncome_personId(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("RecurringIncome", field, false, false, "ID")
-}
-
-func (ec *executionContext) _RecurringIncome_createdAt(ctx context.Context, field graphql.CollectedField, obj *model.RecurringIncome) (ret graphql.Marshaler) {
-	return graphql.ResolveField(
-		ctx,
-		ec.OperationContext,
-		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_RecurringIncome_createdAt(ctx, field)
-		},
-		func(ctx context.Context) (any, error) {
-			return obj.CreatedAt, nil
-		},
-		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
-			return ec.marshalNString2string(ctx, selections, v)
-		},
-		true,
-		true,
-	)
-}
-func (ec *executionContext) fieldContext_RecurringIncome_createdAt(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("RecurringIncome", field, false, false, "String")
-}
-
-func (ec *executionContext) _RecurringIncome_updatedAt(ctx context.Context, field graphql.CollectedField, obj *model.RecurringIncome) (ret graphql.Marshaler) {
-	return graphql.ResolveField(
-		ctx,
-		ec.OperationContext,
-		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_RecurringIncome_updatedAt(ctx, field)
-		},
-		func(ctx context.Context) (any, error) {
-			return obj.UpdatedAt, nil
-		},
-		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
-			return ec.marshalNString2string(ctx, selections, v)
-		},
-		true,
-		true,
-	)
-}
-func (ec *executionContext) fieldContext_RecurringIncome_updatedAt(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("RecurringIncome", field, false, false, "String")
 }
 
 func (ec *executionContext) _RetirementAccess_hsaReceipts(ctx context.Context, field graphql.CollectedField, obj *model.RetirementAccess) (ret graphql.Marshaler) {
@@ -17668,52 +16918,6 @@ func (ec *executionContext) _User_payoffStrategy(ctx context.Context, field grap
 }
 func (ec *executionContext) fieldContext_User_payoffStrategy(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
 	return graphql.NewScalarFieldContext("User", field, false, false, "PayoffStrategy")
-}
-
-func (ec *executionContext) _User_budgetEnabled(ctx context.Context, field graphql.CollectedField, obj *model.User) (ret graphql.Marshaler) {
-	return graphql.ResolveField(
-		ctx,
-		ec.OperationContext,
-		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_User_budgetEnabled(ctx, field)
-		},
-		func(ctx context.Context) (any, error) {
-			return obj.BudgetEnabled, nil
-		},
-		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
-			return ec.marshalNBoolean2bool(ctx, selections, v)
-		},
-		true,
-		true,
-	)
-}
-func (ec *executionContext) fieldContext_User_budgetEnabled(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("User", field, false, false, "Boolean")
-}
-
-func (ec *executionContext) _User_monthlyExpenses(ctx context.Context, field graphql.CollectedField, obj *model.User) (ret graphql.Marshaler) {
-	return graphql.ResolveField(
-		ctx,
-		ec.OperationContext,
-		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_User_monthlyExpenses(ctx, field)
-		},
-		func(ctx context.Context) (any, error) {
-			return obj.MonthlyExpenses, nil
-		},
-		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
-			return ec.marshalOString2ᚖstring(ctx, selections, v)
-		},
-		true,
-		false,
-	)
-}
-func (ec *executionContext) fieldContext_User_monthlyExpenses(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("User", field, false, false, "String")
 }
 
 func (ec *executionContext) _User_setupCompleted(ctx context.Context, field graphql.CollectedField, obj *model.User) (ret graphql.Marshaler) {
@@ -19856,90 +19060,6 @@ func UnmarshalCreateRecurringExpenseInput(ctx context.Context, raw any) (model.C
 	return out, err
 }
 
-func (ec *executionContext) unmarshalInputCreateRecurringIncomeInput(ctx context.Context, obj any) (model.CreateRecurringIncomeInput, error) {
-	var it model.CreateRecurringIncomeInput
-	if obj == nil {
-		return it, nil
-	}
-
-	asMap := map[string]any{}
-	for k, v := range obj.(map[string]any) {
-		asMap[k] = v
-	}
-
-	fieldsInOrder := [...]string{"name", "amount", "recurrenceInterval", "paydayDayOfMonth", "startDate", "endDate", "personId"}
-	for _, k := range fieldsInOrder {
-		v, ok := asMap[k]
-		if !ok {
-			continue
-		}
-		switch k {
-		case "name":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("name"))
-			data, err := ec.unmarshalNString2string(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.Name = data
-		case "amount":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("amount"))
-			data, err := ec.unmarshalNString2string(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.Amount = data
-		case "recurrenceInterval":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("recurrenceInterval"))
-			data, err := ec.unmarshalNRecurrenceInterval2breezeᚗapiᚋgraphᚋmodelᚐRecurrenceInterval(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.RecurrenceInterval = data
-		case "paydayDayOfMonth":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("paydayDayOfMonth"))
-			data, err := ec.unmarshalOInt2ᚖint(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.PaydayDayOfMonth = data
-		case "startDate":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("startDate"))
-			data, err := ec.unmarshalNString2string(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.StartDate = data
-		case "endDate":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("endDate"))
-			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.EndDate = data
-		case "personId":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("personId"))
-			data, err := ec.unmarshalOID2ᚖstring(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.PersonID = data
-		}
-	}
-	return it, nil
-}
-
-// UnmarshalCreateRecurringIncomeInput unmarshals raw into the CreateRecurringIncomeInput input type, using the
-// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
-// object that was not passed as a field argument.
-//
-// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
-// and the returned error says so.
-func UnmarshalCreateRecurringIncomeInput(ctx context.Context, raw any) (model.CreateRecurringIncomeInput, error) {
-	var out model.CreateRecurringIncomeInput
-	err := graphql.UnmarshalNamedInputFromContext(ctx, "CreateRecurringIncomeInput", raw, &out)
-	return out, err
-}
-
 func (ec *executionContext) unmarshalInputCreateRothConversionInput(ctx context.Context, obj any) (model.CreateRothConversionInput, error) {
 	var it model.CreateRothConversionInput
 	if obj == nil {
@@ -21291,97 +20411,6 @@ func UnmarshalUpdateRecurringExpenseInput(ctx context.Context, raw any) (model.U
 	return out, err
 }
 
-func (ec *executionContext) unmarshalInputUpdateRecurringIncomeInput(ctx context.Context, obj any) (model.UpdateRecurringIncomeInput, error) {
-	var it model.UpdateRecurringIncomeInput
-	if obj == nil {
-		return it, nil
-	}
-
-	asMap := map[string]any{}
-	for k, v := range obj.(map[string]any) {
-		asMap[k] = v
-	}
-
-	fieldsInOrder := [...]string{"id", "name", "amount", "recurrenceInterval", "paydayDayOfMonth", "startDate", "endDate", "personId"}
-	for _, k := range fieldsInOrder {
-		v, ok := asMap[k]
-		if !ok {
-			continue
-		}
-		switch k {
-		case "id":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("id"))
-			data, err := ec.unmarshalNID2string(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.ID = data
-		case "name":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("name"))
-			data, err := ec.unmarshalNString2string(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.Name = data
-		case "amount":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("amount"))
-			data, err := ec.unmarshalNString2string(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.Amount = data
-		case "recurrenceInterval":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("recurrenceInterval"))
-			data, err := ec.unmarshalNRecurrenceInterval2breezeᚗapiᚋgraphᚋmodelᚐRecurrenceInterval(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.RecurrenceInterval = data
-		case "paydayDayOfMonth":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("paydayDayOfMonth"))
-			data, err := ec.unmarshalOInt2ᚖint(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.PaydayDayOfMonth = data
-		case "startDate":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("startDate"))
-			data, err := ec.unmarshalNString2string(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.StartDate = data
-		case "endDate":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("endDate"))
-			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.EndDate = data
-		case "personId":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("personId"))
-			data, err := ec.unmarshalOID2ᚖstring(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.PersonID = data
-		}
-	}
-	return it, nil
-}
-
-// UnmarshalUpdateRecurringIncomeInput unmarshals raw into the UpdateRecurringIncomeInput input type, using the
-// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
-// object that was not passed as a field argument.
-//
-// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
-// and the returned error says so.
-func UnmarshalUpdateRecurringIncomeInput(ctx context.Context, raw any) (model.UpdateRecurringIncomeInput, error) {
-	var out model.UpdateRecurringIncomeInput
-	err := graphql.UnmarshalNamedInputFromContext(ctx, "UpdateRecurringIncomeInput", raw, &out)
-	return out, err
-}
-
 func (ec *executionContext) unmarshalInputUpdateTaxBracketInput(ctx context.Context, obj any) (model.UpdateTaxBracketInput, error) {
 	var it model.UpdateTaxBracketInput
 	if obj == nil {
@@ -21568,27 +20597,13 @@ func (ec *executionContext) unmarshalInputUpdateUserSetupInput(ctx context.Conte
 		asMap[k] = v
 	}
 
-	fieldsInOrder := [...]string{"budgetEnabled", "monthlyExpenses", "setupCompleted", "disclaimerAccepted", "disclaimerAcceptedAt"}
+	fieldsInOrder := [...]string{"setupCompleted", "disclaimerAccepted", "disclaimerAcceptedAt"}
 	for _, k := range fieldsInOrder {
 		v, ok := asMap[k]
 		if !ok {
 			continue
 		}
 		switch k {
-		case "budgetEnabled":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("budgetEnabled"))
-			data, err := ec.unmarshalOBoolean2ᚖbool(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.BudgetEnabled = data
-		case "monthlyExpenses":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("monthlyExpenses"))
-			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.MonthlyExpenses = data
 		case "setupCompleted":
 			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("setupCompleted"))
 			data, err := ec.unmarshalOBoolean2ᚖbool(ctx, v)
@@ -23165,27 +22180,6 @@ func (ec *executionContext) _Mutation(ctx context.Context, sel ast.SelectionSet)
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
-		case "createRecurringIncome":
-			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
-				return ec._Mutation_createRecurringIncome(ctx, field)
-			})
-			if out.Values[i] == graphql.Null {
-				out.Invalids++
-			}
-		case "updateRecurringIncome":
-			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
-				return ec._Mutation_updateRecurringIncome(ctx, field)
-			})
-			if out.Values[i] == graphql.Null {
-				out.Invalids++
-			}
-		case "deleteRecurringIncome":
-			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
-				return ec._Mutation_deleteRecurringIncome(ctx, field)
-			})
-			if out.Values[i] == graphql.Null {
-				out.Invalids++
-			}
 		case "createRecurringExpense":
 			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
 				return ec._Mutation_createRecurringExpense(ctx, field)
@@ -24033,18 +23027,6 @@ func (ec *executionContext) _Query(ctx context.Context, sel ast.SelectionSet) gr
 				func(ctx context.Context) graphql.Marshaler {
 					return ec._Query_incomes(ctx, field)
 				})
-		case "recurringIncome":
-			out.ResolveRootConcurrently(innerCtx, ec.OperationContext, i,
-				true, false,
-				func(ctx context.Context) graphql.Marshaler {
-					return ec._Query_recurringIncome(ctx, field)
-				})
-		case "recurringIncomes":
-			out.ResolveRootConcurrently(innerCtx, ec.OperationContext, i,
-				true, true,
-				func(ctx context.Context) graphql.Marshaler {
-					return ec._Query_recurringIncomes(ctx, field)
-				})
 		case "recurringExpense":
 			out.ResolveRootConcurrently(innerCtx, ec.OperationContext, i,
 				true, false,
@@ -24223,89 +23205,6 @@ func (ec *executionContext) _RecurringExpense(ctx context.Context, sel ast.Selec
 			}
 		case "updatedAt":
 			out.Values[i] = ec._RecurringExpense_updatedAt(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				out.Invalids++
-			}
-		default:
-			panic("unknown field " + strconv.Quote(field.Name))
-		}
-	}
-	out.Dispatch(ctx)
-	if out.Invalids > 0 {
-		return graphql.Null
-	}
-
-	if n := len(deferred.Defers); n > 0 {
-		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
-		ec.ProcessDeferredGroup(deferred)
-	}
-
-	return out
-}
-
-var recurringIncomeImplementors = []string{"RecurringIncome"}
-
-func (ec *executionContext) _RecurringIncome(ctx context.Context, sel ast.SelectionSet, obj *model.RecurringIncome) graphql.Marshaler {
-	fields := graphql.CollectFields(ec.OperationContext, sel, recurringIncomeImplementors)
-
-	out := graphql.NewFieldSet(fields)
-	deferred := graphql.NewDeferredGroup(ctx)
-	for i, field := range fields {
-		switch field.Name {
-		case "__typename":
-			out.Values[i] = graphql.MarshalString("RecurringIncome")
-		case "id":
-			out.Values[i] = ec._RecurringIncome_id(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				out.Invalids++
-			}
-		case "userId":
-			out.Values[i] = ec._RecurringIncome_userId(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				out.Invalids++
-			}
-		case "name":
-			out.Values[i] = ec._RecurringIncome_name(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				out.Invalids++
-			}
-		case "amount":
-			out.Values[i] = ec._RecurringIncome_amount(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				out.Invalids++
-			}
-		case "recurrenceInterval":
-			out.Values[i] = ec._RecurringIncome_recurrenceInterval(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				out.Invalids++
-			}
-		case "paydayDayOfMonth":
-			out.Values[i] = ec._RecurringIncome_paydayDayOfMonth(ctx, field, obj)
-			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
-			}
-		case "startDate":
-			out.Values[i] = ec._RecurringIncome_startDate(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				out.Invalids++
-			}
-		case "endDate":
-			out.Values[i] = ec._RecurringIncome_endDate(ctx, field, obj)
-			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
-			}
-		case "personId":
-			out.Values[i] = ec._RecurringIncome_personId(ctx, field, obj)
-			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
-			}
-		case "createdAt":
-			out.Values[i] = ec._RecurringIncome_createdAt(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				out.Invalids++
-			}
-		case "updatedAt":
-			out.Values[i] = ec._RecurringIncome_updatedAt(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
@@ -24886,16 +23785,6 @@ func (ec *executionContext) _User(ctx context.Context, sel ast.SelectionSet, obj
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
-		case "budgetEnabled":
-			out.Values[i] = ec._User_budgetEnabled(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				out.Invalids++
-			}
-		case "monthlyExpenses":
-			out.Values[i] = ec._User_monthlyExpenses(ctx, field, obj)
-			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
-			}
 		case "setupCompleted":
 			out.Values[i] = ec._User_setupCompleted(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
@@ -25448,11 +24337,6 @@ func (ec *executionContext) unmarshalNCreateNetWorthSnapshotInput2breezeᚗapi�
 
 func (ec *executionContext) unmarshalNCreateRecurringExpenseInput2breezeᚗapiᚋgraphᚋmodelᚐCreateRecurringExpenseInput(ctx context.Context, v any) (model.CreateRecurringExpenseInput, error) {
 	res, err := ec.unmarshalInputCreateRecurringExpenseInput(ctx, v)
-	return res, graphql.ErrorOnPath(ctx, err)
-}
-
-func (ec *executionContext) unmarshalNCreateRecurringIncomeInput2breezeᚗapiᚋgraphᚋmodelᚐCreateRecurringIncomeInput(ctx context.Context, v any) (model.CreateRecurringIncomeInput, error) {
-	res, err := ec.unmarshalInputCreateRecurringIncomeInput(ctx, v)
 	return res, graphql.ErrorOnPath(ctx, err)
 }
 
@@ -26032,30 +24916,6 @@ func (ec *executionContext) marshalNRecurringExpense2ᚖbreezeᚗapiᚋgraphᚋm
 	return ec._RecurringExpense(ctx, sel, v)
 }
 
-func (ec *executionContext) marshalNRecurringIncome2ᚕᚖbreezeᚗapiᚋgraphᚋmodelᚐRecurringIncomeᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.RecurringIncome) graphql.Marshaler {
-	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
-		fc := graphql.GetFieldContext(ctx)
-		fc.Result = &v[i]
-		return ec.marshalNRecurringIncome2ᚖbreezeᚗapiᚋgraphᚋmodelᚐRecurringIncome(ctx, sel, v[i])
-	})
-
-	for _, e := range ret {
-		if e == graphql.Null {
-			return graphql.Null
-		}
-	}
-
-	return ret
-}
-
-func (ec *executionContext) marshalNRecurringIncome2ᚖbreezeᚗapiᚋgraphᚋmodelᚐRecurringIncome(ctx context.Context, sel ast.SelectionSet, v *model.RecurringIncome) graphql.Marshaler {
-	if v == nil {
-		graphql.AddInvalidNullError(ctx, "RecurringIncome!")
-		return graphql.Null
-	}
-	return ec._RecurringIncome(ctx, sel, v)
-}
-
 func (ec *executionContext) marshalNRetirementAccess2ᚖbreezeᚗapiᚋgraphᚋmodelᚐRetirementAccess(ctx context.Context, sel ast.SelectionSet, v *model.RetirementAccess) graphql.Marshaler {
 	if v == nil {
 		graphql.AddInvalidNullError(ctx, "RetirementAccess!")
@@ -26244,11 +25104,6 @@ func (ec *executionContext) unmarshalNUpdateNetWorthSnapshotInput2breezeᚗapi�
 
 func (ec *executionContext) unmarshalNUpdateRecurringExpenseInput2breezeᚗapiᚋgraphᚋmodelᚐUpdateRecurringExpenseInput(ctx context.Context, v any) (model.UpdateRecurringExpenseInput, error) {
 	res, err := ec.unmarshalInputUpdateRecurringExpenseInput(ctx, v)
-	return res, graphql.ErrorOnPath(ctx, err)
-}
-
-func (ec *executionContext) unmarshalNUpdateRecurringIncomeInput2breezeᚗapiᚋgraphᚋmodelᚐUpdateRecurringIncomeInput(ctx context.Context, v any) (model.UpdateRecurringIncomeInput, error) {
-	res, err := ec.unmarshalInputUpdateRecurringIncomeInput(ctx, v)
 	return res, graphql.ErrorOnPath(ctx, err)
 }
 
@@ -26588,13 +25443,6 @@ func (ec *executionContext) marshalORecurringExpense2ᚖbreezeᚗapiᚋgraphᚋm
 		return graphql.Null
 	}
 	return ec._RecurringExpense(ctx, sel, v)
-}
-
-func (ec *executionContext) marshalORecurringIncome2ᚖbreezeᚗapiᚋgraphᚋmodelᚐRecurringIncome(ctx context.Context, sel ast.SelectionSet, v *model.RecurringIncome) graphql.Marshaler {
-	if v == nil {
-		return graphql.Null
-	}
-	return ec._RecurringIncome(ctx, sel, v)
 }
 
 func (ec *executionContext) marshalORetirementLadderProjection2ᚖbreezeᚗapiᚋgraphᚋmodelᚐRetirementLadderProjection(ctx context.Context, sel ast.SelectionSet, v *model.RetirementLadderProjection) graphql.Marshaler {

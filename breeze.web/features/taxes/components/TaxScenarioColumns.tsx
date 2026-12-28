@@ -118,13 +118,15 @@ export function TaxScenarioColumns({
       </div>
 
       {currentRow && (
-        <p className="text-center text-xs">
+        <p className="text-muted-foreground text-center text-xs">
           You&apos;re in the{' '}
-          <span className="font-medium">{(currentRow.rate * 100).toFixed(0)}% bracket</span> —{' '}
-          {fc(currentRow.used)} fills it,{' '}
-          <span className="font-medium">{fc(currentRow.remainingToNext ?? 0)}</span> more before the{' '}
-          {(nextRow?.rate ?? 0) * 100}% rate applies.
-          <InfoTip text="Every dollar of additional gross income above that line is taxed at the next rate; every additional pre-tax dollar is saved at the current one." />
+          <span className="text-foreground font-medium">
+            {(currentRow.rate * 100).toFixed(0)}% bracket
+          </span>{' '}
+          — {fc(currentRow.used)} fills it,{' '}
+          <span className="text-foreground font-medium">{fc(currentRow.remainingToNext ?? 0)}</span>{' '}
+          more before {(nextRow?.rate ?? 0) * 100}%.
+          <InfoTip text="Every extra dollar of gross income above that line is taxed at the next rate; every extra pre-tax dollar saves at the current one." />
         </p>
       )}
     </div>

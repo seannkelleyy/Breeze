@@ -13,12 +13,12 @@ import {
   getSortedRowModel,
   useReactTable,
 } from '@tanstack/react-table';
-import dayjs from 'dayjs';
 import { ArrowUpDown } from 'lucide-react';
 
 import { useBudgetContext } from '@/features/budget/providers';
 import { useCurrentUser } from '@/lib/providers/CurrentUserProvider';
 import { EmptyState } from '@/components/common/EmptyState';
+import { formatDate } from '@/lib/dates';
 import { formatCurrencyWithCode } from '@/lib/utils';
 
 import { EditIncomeDialog } from './dialogs/EditIncomeDialog';
@@ -104,16 +104,7 @@ export const IncomeTable = () => {
       },
       cell: ({ row }) => {
         const date = row.getValue('date') as string | number | Date | null | undefined;
-        return dayjs(date).format('MMMM D, YYYY');
-      },
-    },
-    {
-      id: 'schedule',
-      header: 'Schedule',
-      cell: () => {
-        // Incomes are always one-time in the new schema
-        // Recurring income are managed through RecurringIncomeTemplate
-        return 'One-time';
+        return formatDate(date);
       },
     },
   ];
@@ -151,9 +142,11 @@ export const IncomeTable = () => {
         className="my-2 w-full"
       />
       <div className="mb-2 flex items-center justify-between">
-        <span className="text-muted-foreground text-sm">Total Incomes: {incomes.length}</span>
+        <span className="text-muted-foreground text-sm">
+          {incomes.length} {incomes.length === 1 ? 'income' : 'incomes'}
+        </span>
         <span className="text-sm font-medium">
-          Total Amount: {formatCurrencyWithCode(totalAmount, currencyCode)}
+          Total: {formatCurrencyWithCode(totalAmount, currencyCode)}
         </span>
       </div>
       <section className="max-h-96 overflow-auto rounded-md border" title="Incomes Table">

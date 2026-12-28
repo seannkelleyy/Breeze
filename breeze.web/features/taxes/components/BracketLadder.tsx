@@ -52,7 +52,7 @@ export function BracketLadder({
       )}
       <div className="text-muted-foreground flex items-center gap-1 text-xs">
         Bracket ladder
-        <InfoTip text="Every federal bracket for your filing status, your taxable income's progress through it, and how much income remains before each higher rate begins." />
+        <InfoTip text="Your taxable income's progress through each federal bracket and the tax charged in it." />
       </div>
       <div className="overflow-x-auto rounded-lg border">
         <table className="w-full text-xs">

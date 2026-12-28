@@ -1,5 +1,6 @@
-h1:c5mrhYB1DGgR9G8VNGsRMBiPrlXLK4vjY3gbpduWHag=
+h1:MXvPnIhmBVnuVaCI9zL0L4OggCod6dbuRN+VVBk04sU=
 20260921195212_baseline.sql h1:y4l8RqDP8rggYQfkCzuOQ2gJ3eCl1KiQWpkHoebgVMM=
 20260922215603_add_transaction_expense_link.sql h1:r8b+5MhdmVt2/bKbIX74zhueQ1TXZ+y1GRBDpzZ4lQc=
 20260928211605_add_asset_pretax_share.sql h1:gETyGvb//zMiptD4VZ96NUG39Ek4Y2pRKM0/JeflDvA=
 20261012125037_retirement_access_tracking.sql h1:SBjMdTyuRDVMAFpbokLIP23RnGtItvQUyd1CcEI1TNQ=
+20261228143107_drop_legacy_user_fields.sql h1:lAkUgpcFwtm8Xpejlq9XTnSFcEPqEUAKuRQ8aRj3Wcc=

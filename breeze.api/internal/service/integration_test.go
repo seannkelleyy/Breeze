@@ -10,6 +10,7 @@ import (
 	dbsqlc "breeze.api/internal/db/sqlc"
 	"github.com/google/uuid"
 	"github.com/govalues/decimal"
+	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -68,19 +69,14 @@ func TestIntegration_UserSetupFields(t *testing.T) {
 	t.Run("initial values are defaults", func(t *testing.T) {
 		user, err := svc.GetByIdentityProviderID(ctx, userRow.IdentityProviderID)
 		require.NoError(t, err)
-		assert.False(t, user.BudgetEnabled, "budget_enabled should default to false")
-		assert.Nil(t, user.MonthlyExpenses, "monthly_expenses should default to nil")
 		assert.False(t, user.SetupCompleted, "setup_completed should default to false")
 		assert.False(t, user.DisclaimerAccepted, "disclaimer_accepted should default to false")
 		assert.Nil(t, user.DisclaimerAcceptedAt, "disclaimer_accepted_at should default to nil")
 	})
 
 	t.Run("update setup fields persists correctly", func(t *testing.T) {
-		monthlyExpenses := mustDecimal("3500.00")
 		_, err := svc.UpdateSetup(ctx, UpdateSetupInput{
 			ID:                 userRow.ID,
-			BudgetEnabled:      ptrBool(true),
-			MonthlyExpenses:    &monthlyExpenses,
 			SetupCompleted:     ptrBool(true),
 			DisclaimerAccepted: ptrBool(true),
 		})
@@ -89,26 +85,22 @@ func TestIntegration_UserSetupFields(t *testing.T) {
 		// Verify the update persisted
 		user, err := svc.GetByIdentityProviderID(ctx, userRow.IdentityProviderID)
 		require.NoError(t, err)
-		assert.True(t, user.BudgetEnabled)
-		assert.NotNil(t, user.MonthlyExpenses)
-		assert.Equal(t, "3500.00", user.MonthlyExpenses.String())
 		assert.True(t, user.SetupCompleted)
 		assert.True(t, user.DisclaimerAccepted)
 		assert.NotNil(t, user.DisclaimerAcceptedAt)
 	})
 
 	t.Run("partial update preserves other fields", func(t *testing.T) {
-		// Only update budget_enabled, leave others unchanged
+		// Only update setup_completed, leave disclaimer fields unchanged
 		_, err := svc.UpdateSetup(ctx, UpdateSetupInput{
-			ID:            userRow.ID,
-			BudgetEnabled: ptrBool(false),
+			ID:             userRow.ID,
+			SetupCompleted: ptrBool(false),
 		})
 		require.NoError(t, err)
 
 		user, err := svc.GetByIdentityProviderID(ctx, userRow.IdentityProviderID)
 		require.NoError(t, err)
-		assert.False(t, user.BudgetEnabled, "budget_enabled should be updated")
-		assert.True(t, user.SetupCompleted, "setup_completed should be preserved")
+		assert.False(t, user.SetupCompleted, "setup_completed should be updated")
 		assert.True(t, user.DisclaimerAccepted, "disclaimer_accepted should be preserved")
 	})
 }
@@ -607,14 +599,13 @@ func TestIntegration_BudgetMonthRollbackOnPayrollFailure(t *testing.T) {
 	})
 	require.NoError(t, err)
 
-	recurringIncomeSvc := NewRecurringIncomeService(q)
-	template, err := recurringIncomeSvc.Create(ctx, CreateRecurringIncomeInput{
+	template, err := q.CreateRecurringIncome(ctx, dbsqlc.CreateRecurringIncomeParams{
 		UserID:             userRow.ID,
 		Name:               "Recurring rent",
 		Amount:             mustDecimal("1000.00"),
 		RecurrenceInterval: dbsqlc.RecurrenceIntervalMONTHLY,
 		PaydayDayOfMonth:   &payday,
-		StartDate:          budgetDate.AddDate(0, -1, 0),
+		StartDate:          pgtype.Date{Time: budgetDate.AddDate(0, -1, 0), Valid: true},
 	})
 	require.NoError(t, err)
 

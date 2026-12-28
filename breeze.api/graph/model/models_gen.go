@@ -172,16 +172,6 @@ type CreateRecurringExpenseInput struct {
 	PersonID           *string            `json:"personId,omitempty"`
 }
 
-type CreateRecurringIncomeInput struct {
-	Name               string             `json:"name"`
-	Amount             string             `json:"amount"`
-	RecurrenceInterval RecurrenceInterval `json:"recurrenceInterval"`
-	PaydayDayOfMonth   *int               `json:"paydayDayOfMonth,omitempty"`
-	StartDate          string             `json:"startDate"`
-	EndDate            *string            `json:"endDate,omitempty"`
-	PersonID           *string            `json:"personId,omitempty"`
-}
-
 type CreateRothConversionInput struct {
 	ConvertedOn string  `json:"convertedOn"`
 	Amount      string  `json:"amount"`
@@ -476,20 +466,6 @@ type RecurringExpense struct {
 	UpdatedAt          string             `json:"updatedAt"`
 }
 
-type RecurringIncome struct {
-	ID                 string             `json:"id"`
-	UserID             string             `json:"userId"`
-	Name               string             `json:"name"`
-	Amount             string             `json:"amount"`
-	RecurrenceInterval RecurrenceInterval `json:"recurrenceInterval"`
-	PaydayDayOfMonth   *int               `json:"paydayDayOfMonth,omitempty"`
-	StartDate          string             `json:"startDate"`
-	EndDate            *string            `json:"endDate,omitempty"`
-	PersonID           *string            `json:"personId,omitempty"`
-	CreatedAt          string             `json:"createdAt"`
-	UpdatedAt          string             `json:"updatedAt"`
-}
-
 type RetirementAccess struct {
 	HsaReceipts       []*HsaReceipt           `json:"hsaReceipts"`
 	HsaReimbursements []*HsaReimbursement     `json:"hsaReimbursements"`
@@ -672,17 +648,6 @@ type UpdateRecurringExpenseInput struct {
 	PersonID           *string            `json:"personId,omitempty"`
 }
 
-type UpdateRecurringIncomeInput struct {
-	ID                 string             `json:"id"`
-	Name               string             `json:"name"`
-	Amount             string             `json:"amount"`
-	RecurrenceInterval RecurrenceInterval `json:"recurrenceInterval"`
-	PaydayDayOfMonth   *int               `json:"paydayDayOfMonth,omitempty"`
-	StartDate          string             `json:"startDate"`
-	EndDate            *string            `json:"endDate,omitempty"`
-	PersonID           *string            `json:"personId,omitempty"`
-}
-
 type UpdateTaxBracketInput struct {
 	ID            string       `json:"id"`
 	Year          int          `json:"year"`
@@ -705,8 +670,6 @@ type UpdateUserInput struct {
 }
 
 type UpdateUserSetupInput struct {
-	BudgetEnabled        *bool   `json:"budgetEnabled,omitempty"`
-	MonthlyExpenses      *string `json:"monthlyExpenses,omitempty"`
 	SetupCompleted       *bool   `json:"setupCompleted,omitempty"`
 	DisclaimerAccepted   *bool   `json:"disclaimerAccepted,omitempty"`
 	DisclaimerAcceptedAt *string `json:"disclaimerAcceptedAt,omitempty"`
@@ -752,8 +715,6 @@ type User struct {
 	MaxTaxBracketID      *string        `json:"maxTaxBracketId,omitempty"`
 	FilingStatus         FilingStatus   `json:"filingStatus"`
 	PayoffStrategy       PayoffStrategy `json:"payoffStrategy"`
-	BudgetEnabled        bool           `json:"budgetEnabled"`
-	MonthlyExpenses      *string        `json:"monthlyExpenses,omitempty"`
 	SetupCompleted       bool           `json:"setupCompleted"`
 	DisclaimerAccepted   bool           `json:"disclaimerAccepted"`
 	DisclaimerAcceptedAt *string        `json:"disclaimerAcceptedAt,omitempty"`

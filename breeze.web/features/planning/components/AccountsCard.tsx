@@ -167,7 +167,7 @@ const AccountsCardInner = ({ collapsed }: { collapsed: boolean }) => {
               </p>
             </div>
             <div className="flex gap-2">
-              <Button onClick={addAccount} variant="outline">
+              <Button onClick={addAccount}>
                 <Plus /> Add Asset
               </Button>
               <Button onClick={addLiability} variant="outline">

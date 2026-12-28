@@ -153,6 +153,8 @@ export function PaydayCalendar({ people, accounts, withholdings, currencyCode }:
               size="icon"
               className="size-7"
               onClick={() => setMonthOffset((m) => m - 1)}
+              aria-label="Previous month"
+              title="Previous month"
             >
               <ChevronLeft className="size-4" />
             </Button>
@@ -164,6 +166,8 @@ export function PaydayCalendar({ people, accounts, withholdings, currencyCode }:
               size="icon"
               className="size-7"
               onClick={() => setMonthOffset((m) => m + 1)}
+              aria-label="Next month"
+              title="Next month"
             >
               <ChevronRight className="size-4" />
             </Button>

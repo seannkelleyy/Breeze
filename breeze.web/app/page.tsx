@@ -14,56 +14,23 @@ import { Progress } from '@/components/ui/progress';
 import { SignUpButton } from '@clerk/react';
 import BreezeAuthButton from '@/components/common/auth/BreezeAuthButton';
 import { AccountLoadError } from '@/components/common/auth/AccountLoadError';
-import { formatCurrencyWithCode } from '@/lib/utils';
+import { formatCurrencyWithCode, cn } from '@/lib/utils';
 import {
   LayoutDashboard,
-  TrendingUp,
-  Wallet,
   ArrowUpRight,
   ArrowDownRight,
-  Users,
   Target,
   CheckCircle2,
   Circle,
-  ListChecks,
-  Home,
+  ChevronDown,
   LinkIcon,
+  type LucideIcon,
 } from 'lucide-react';
 import { NetWorthHistoryCard } from '@/components/common/NetWorthHistoryCard';
 import { useConnectionsDialog } from '@/components/common/connections/ConnectionsDialogProvider';
-
-const quickLinks = [
-  {
-    label: 'Future',
-    href: '/future',
-    icon: TrendingUp,
-    description: 'Track your path to financial independence.',
-  },
-  {
-    label: 'Accounts',
-    href: '/accounts',
-    icon: Users,
-    description: 'Configure your household members and financial accounts.',
-  },
-  {
-    label: 'Goals',
-    href: '/goals',
-    icon: Target,
-    description: 'Plan, prioritize, and track your financial goals.',
-  },
-  {
-    label: 'Budget',
-    href: '/budget',
-    icon: Wallet,
-    description: 'Monthly budgeting, categories, and expenses.',
-  },
-  {
-    label: 'Mortgage Calculator',
-    href: '/mortgage',
-    icon: Home,
-    description: 'Analyze amortization, refinance choices, and extra payment strategies.',
-  },
-];
+import { useRecurringExpenseTemplates } from '@/features/recurring/hooks/recurringTemplateServices';
+import { SETUP_CHECKLIST_STEPS } from '@/components/common/setup/setupSteps';
+import type { DashboardTypeBreakdown } from './_hooks/useDashboardSummary';
 
 export default function DashboardPage() {
   return (
@@ -73,14 +40,93 @@ export default function DashboardPage() {
   );
 }
 
+interface ExpandableBreakdownCardProps {
+  id: string;
+  label: string;
+  icon: LucideIcon;
+  iconClassName: string;
+  value: string;
+  hint: string;
+  expanded: boolean;
+  onToggle: () => void;
+  breakdown: DashboardTypeBreakdown[];
+  emptyLabel: string;
+  formatValue: (value: number) => string;
+}
+
+function ExpandableBreakdownCard({
+  id,
+  label,
+  icon: Icon,
+  iconClassName,
+  value,
+  hint,
+  expanded,
+  onToggle,
+  breakdown,
+  emptyLabel,
+  formatValue,
+}: ExpandableBreakdownCardProps) {
+  return (
+    <Card
+      className={cn(
+        'hover:bg-accent/40 focus-within:ring-ring transition-colors focus-within:ring-2',
+        expanded && 'ring-primary/40',
+      )}
+    >
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-expanded={expanded}
+        aria-controls={id}
+        className="w-full cursor-pointer text-left outline-none"
+      >
+        <CardHeader>
+          <CardDescription className="flex items-center justify-between gap-2">
+            <span className="flex items-center gap-1.5">
+              <Icon className={cn('size-4', iconClassName)} />
+              {label}
+            </span>
+            <ChevronDown
+              className={cn('size-4 shrink-0 transition-transform', expanded && 'rotate-180')}
+              aria-hidden
+            />
+          </CardDescription>
+          <CardTitle className="text-2xl font-semibold tracking-tight tabular-nums">
+            {value}
+          </CardTitle>
+        </CardHeader>
+        {!expanded && (
+          <CardContent>
+            <p className="text-muted-foreground text-sm">{hint}</p>
+          </CardContent>
+        )}
+      </button>
+      {expanded ? (
+        <CardContent id={id} className="space-y-2">
+          {breakdown.length === 0 ? (
+            <p className="text-muted-foreground text-sm">{emptyLabel}</p>
+          ) : (
+            breakdown.map((item) => (
+              <div key={item.type} className="flex justify-between gap-2 text-sm">
+                <span className="text-muted-foreground truncate">{item.label}</span>
+                <span className="tabular-nums">{formatValue(item.amount)}</span>
+              </div>
+            ))
+          )}
+        </CardContent>
+      ) : null}
+    </Card>
+  );
+}
+
 function DashboardContent() {
   const {
     userId,
     isSignedIn,
     isLoaded,
-    user,
     setupCompleted,
-    monthlyExpenses,
+    openSetupWizard,
     disclaimerAccepted,
     currencyCode,
     accountError,
@@ -88,6 +134,7 @@ function DashboardContent() {
   } = useCurrentUser();
   const { openConnections } = useConnectionsDialog();
   const { data } = useDashboardSummary();
+  const { data: recurringExpenses = [] } = useRecurringExpenseTemplates();
 
   const fc = (value: number) =>
     formatCurrencyWithCode(value, currencyCode, { maximumFractionDigits: 0 });
@@ -116,13 +163,18 @@ function DashboardContent() {
     return <AccountLoadError message={accountError} onRetry={retryAccountLoad} />;
   }
 
-  const setupSteps = [
-    { label: 'Profile created', done: setupCompleted },
-    { label: 'People configured', done: setupCompleted },
-    { label: 'Accounts added', done: setupCompleted },
-    { label: 'Monthly expenses set', done: (monthlyExpenses ?? 0) > 0 },
-    { label: 'Disclaimer accepted', done: disclaimerAccepted },
-  ];
+  const setupStepDone = {
+    welcome: true,
+    people: (data?.peopleCount ?? 0) > 0,
+    accounts: (data?.assetCount ?? 0) + (data?.liabilityCount ?? 0) > 0,
+    expenses: recurringExpenses.length > 0,
+    disclaimer: disclaimerAccepted,
+  };
+  const setupSteps = SETUP_CHECKLIST_STEPS.map((step) => ({
+    id: step.id,
+    label: step.checklistLabel,
+    done: setupStepDone[step.id],
+  }));
   const completedSetupSteps = setupSteps.filter((s) => s.done).length;
 
   const toggleCard = (card: string) => {
@@ -131,107 +183,79 @@ function DashboardContent() {
 
   return (
     <PageShell>
-      <PageHeader
-        icon={LayoutDashboard}
-        title={`Welcome, ${user?.firstName ?? 'there'}`}
-        subtitle="Here's your financial overview."
-      />
+      <PageHeader icon={LayoutDashboard} title="Dashboard" />
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <Card>
-          <CardHeader className="pb-2">
-            <CardDescription>Net Worth</CardDescription>
-            <CardTitle className="text-2xl font-semibold tracking-tight">
-              {data ? fc(data.netWorth) : '—'}
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-muted-foreground text-sm">
-              {data ? (
-                <>
-                  {data.assetCount}{' '}
-                  <Link
-                    href="/accounts"
-                    className="text-foreground underline underline-offset-2 hover:no-underline"
-                  >
-                    assets
-                  </Link>
-                  , {data.liabilityCount}{' '}
-                  <Link
-                    href="/accounts"
-                    className="text-foreground underline underline-offset-2 hover:no-underline"
-                  >
-                    liabilities
-                  </Link>
-                </>
-              ) : (
-                'Loading…'
-              )}
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card
-          className="hover:bg-accent/50 cursor-pointer transition-colors"
-          onClick={() => toggleCard('assets')}
-        >
-          <CardHeader className="pb-2">
-            <CardDescription className="flex items-center gap-1">
-              <ArrowUpRight className="text-success size-4" />
-              Total Assets
-            </CardDescription>
-            <CardTitle className="text-2xl font-semibold tracking-tight">
-              {data ? fc(data.totalAssets) : '—'}
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            {expandedCard === 'assets' && data ? (
-              <div className="space-y-1">
-                {Object.entries(data.assetsByType).map(([type, amount]) => (
-                  <div key={type} className="flex justify-between text-sm">
-                    <span className="text-muted-foreground">{type.replace(/-/g, ' ')}</span>
-                    <span>{fc(amount as number)}</span>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <p className="text-muted-foreground text-sm">
-                {data ? `Across ${Object.keys(data.assetsByType).length} types` : 'Loading…'}
-              </p>
+      <Card>
+        <CardHeader>
+          <CardDescription>Net Worth</CardDescription>
+          <CardTitle
+            className={cn(
+              'text-3xl font-semibold tracking-tight tabular-nums sm:text-4xl',
+              data && data.netWorth < 0 && 'text-destructive',
             )}
-          </CardContent>
-        </Card>
-
-        <Card
-          className="hover:bg-accent/50 cursor-pointer transition-colors"
-          onClick={() => toggleCard('liabilities')}
-        >
-          <CardHeader className="pb-2">
-            <CardDescription className="flex items-center gap-1">
-              <ArrowDownRight className="text-destructive size-4" />
-              Total Liabilities
-            </CardDescription>
-            <CardTitle className="text-2xl font-semibold tracking-tight">
-              {data ? fc(data.totalLiabilities) : '—'}
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            {expandedCard === 'liabilities' && data ? (
-              <div className="space-y-1">
-                {Object.entries(data.liabilitiesByType).map(([type, amount]) => (
-                  <div key={type} className="flex justify-between text-sm">
-                    <span className="text-muted-foreground">{type.replace(/-/g, ' ')}</span>
-                    <span>{fc(amount as number)}</span>
-                  </div>
-                ))}
-              </div>
+          >
+            {data ? fc(data.netWorth) : '—'}
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-muted-foreground text-sm">
+            {data ? (
+              <>
+                {data.assetCount}{' '}
+                <Link
+                  href="/accounts"
+                  className="text-foreground underline underline-offset-2 hover:no-underline"
+                >
+                  assets
+                </Link>
+                {' · '}
+                {data.liabilityCount}{' '}
+                <Link
+                  href="/accounts"
+                  className="text-foreground underline underline-offset-2 hover:no-underline"
+                >
+                  liabilities
+                </Link>
+              </>
             ) : (
-              <p className="text-muted-foreground text-sm">
-                {data ? `Across ${Object.keys(data.liabilitiesByType).length} types` : 'Loading…'}
-              </p>
+              'Loading…'
             )}
-          </CardContent>
-        </Card>
+          </p>
+          <Button variant="ghost" size="sm" onClick={openConnections}>
+            <LinkIcon className="size-4" />
+            Connect accounts
+          </Button>
+        </CardContent>
+      </Card>
+
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <ExpandableBreakdownCard
+          id="dashboard-assets-breakdown"
+          label="Total Assets"
+          icon={ArrowUpRight}
+          iconClassName="text-success"
+          value={data ? fc(data.totalAssets) : '—'}
+          hint={data ? `Across ${data.assetsByType.length} types` : 'Loading…'}
+          expanded={expandedCard === 'assets'}
+          onToggle={() => toggleCard('assets')}
+          breakdown={data?.assetsByType ?? []}
+          emptyLabel="No assets yet."
+          formatValue={fc}
+        />
+
+        <ExpandableBreakdownCard
+          id="dashboard-liabilities-breakdown"
+          label="Total Liabilities"
+          icon={ArrowDownRight}
+          iconClassName="text-destructive"
+          value={data ? fc(data.totalLiabilities) : '—'}
+          hint={data ? `Across ${data.liabilitiesByType.length} types` : 'Loading…'}
+          expanded={expandedCard === 'liabilities'}
+          onToggle={() => toggleCard('liabilities')}
+          breakdown={data?.liabilitiesByType ?? []}
+          emptyLabel="No liabilities yet."
+          formatValue={fc}
+        />
       </div>
 
       <NetWorthHistoryCard
@@ -243,29 +267,26 @@ function DashboardContent() {
         ]}
       />
 
-      {/* Setup Progress */}
       {!setupCompleted && (
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
+          <CardHeader className="flex flex-row items-start justify-between gap-3">
             <div>
-              <CardTitle className="text-lg font-semibold">Getting Started</CardTitle>
-              <CardDescription>Complete your setup to unlock full planning.</CardDescription>
+              <CardTitle>Getting Started</CardTitle>
+              <CardDescription>Complete setup to unlock full planning.</CardDescription>
             </div>
-            <Link href="/future">
-              <Button variant="outline" size="sm">
-                Continue Setup
-              </Button>
-            </Link>
+            <Button size="sm" onClick={openSetupWizard}>
+              Continue setup
+            </Button>
           </CardHeader>
-          <CardContent className="space-y-3">
+          <CardContent className="space-y-4">
             <Progress value={(completedSetupSteps / setupSteps.length) * 100} />
-            <div className="grid grid-cols-1 gap-1 sm:grid-cols-2 lg:grid-cols-5">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-5">
               {setupSteps.map((step) => (
-                <div key={step.label} className="flex items-center gap-2">
+                <div key={step.id} className="flex items-center gap-2">
                   {step.done ? (
-                    <CheckCircle2 className="text-success h-4 w-4 shrink-0" />
+                    <CheckCircle2 className="text-success size-4 shrink-0" />
                   ) : (
-                    <Circle className="text-muted-foreground h-4 w-4 shrink-0" />
+                    <Circle className="text-muted-foreground size-4 shrink-0" />
                   )}
                   <span
                     className={step.done ? 'text-muted-foreground text-xs line-through' : 'text-xs'}
@@ -279,70 +300,59 @@ function DashboardContent() {
         </Card>
       )}
 
-      {/* FOO Progress + Goals */}
       {data && data.totalSteps > 0 && (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
-              <div className="flex items-center gap-2">
-                <ListChecks className="text-muted-foreground h-4 w-4" />
-                <div>
-                  <CardTitle className="text-sm font-medium">
-                    Financial Order of Operations
-                  </CardTitle>
-                  <CardDescription className="text-xs">
-                    {data.completedSteps} of {data.totalSteps} steps complete
-                  </CardDescription>
-                </div>
+            <CardHeader className="flex flex-row items-start justify-between gap-3">
+              <div>
+                <CardTitle>Financial Order of Operations</CardTitle>
+                <CardDescription>
+                  {data.completedSteps} of {data.totalSteps} steps complete
+                </CardDescription>
               </div>
-              <Link href="/goals">
-                <Button variant="ghost" size="sm">
-                  View All
-                </Button>
-              </Link>
+              <Button variant="ghost" size="sm" asChild>
+                <Link href="/goals">View all</Link>
+              </Button>
             </CardHeader>
-            <CardContent>
+            <CardContent className="space-y-4">
               <Progress
                 value={data.totalSteps > 0 ? (data.completedSteps / data.totalSteps) * 100 : 0}
-                className="mb-3"
               />
-              {data.footSteps.slice(0, 5).map((step) => (
-                <div key={step.id} className="flex items-center gap-2 py-0.5">
-                  {step.isCompleted ? (
-                    <CheckCircle2 className="text-success h-3.5 w-3.5 shrink-0" />
-                  ) : (
-                    <Circle className="text-muted-foreground h-3.5 w-3.5 shrink-0" />
-                  )}
-                  <span
-                    className={
-                      step.isCompleted ? 'text-muted-foreground text-xs line-through' : 'text-xs'
-                    }
-                  >
-                    {step.description}
-                  </span>
-                </div>
-              ))}
+              <div className="space-y-2">
+                {data.footSteps.slice(0, 5).map((step) => (
+                  <div key={step.id} className="flex items-center gap-2">
+                    {step.isCompleted ? (
+                      <CheckCircle2 className="text-success size-4 shrink-0" />
+                    ) : (
+                      <Circle className="text-muted-foreground size-4 shrink-0" />
+                    )}
+                    <span
+                      className={
+                        step.isCompleted ? 'text-muted-foreground text-xs line-through' : 'text-xs'
+                      }
+                    >
+                      {step.description}
+                    </span>
+                  </div>
+                ))}
+              </div>
               {data.totalSteps > 5 && (
-                <p className="text-muted-foreground pt-1 text-xs">
-                  +{data.totalSteps - 5} more steps
-                </p>
+                <p className="text-muted-foreground text-xs">+{data.totalSteps - 5} more steps</p>
               )}
             </CardContent>
           </Card>
 
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
+            <CardHeader className="flex flex-row items-start justify-between gap-3">
               <div>
-                <CardTitle className="text-sm font-medium">Goals</CardTitle>
-                <CardDescription className="text-xs">
+                <CardTitle>Goals</CardTitle>
+                <CardDescription>
                   {data.completedGoals} of {data.totalGoals} goals complete
                 </CardDescription>
               </div>
-              <Link href="/goals">
-                <Button variant="ghost" size="sm">
-                  View All
-                </Button>
-              </Link>
+              <Button variant="ghost" size="sm" asChild>
+                <Link href="/goals">View all</Link>
+              </Button>
             </CardHeader>
             <CardContent>
               {data.regularGoals.length === 0 ? (
@@ -351,22 +361,20 @@ function DashboardContent() {
                   title="No goals yet"
                   description="Add a financial goal to track progress."
                   action={
-                    <Link href="/goals">
-                      <Button variant="outline" size="sm">
-                        Add Goal
-                      </Button>
-                    </Link>
+                    <Button size="sm" asChild>
+                      <Link href="/goals">Add goal</Link>
+                    </Button>
                   }
                   className="border-0 py-4"
                 />
               ) : (
-                <div className="space-y-1">
+                <div className="space-y-2">
                   {data.regularGoals.slice(0, 5).map((goal) => (
-                    <div key={goal.id} className="flex items-center gap-2 py-0.5">
+                    <div key={goal.id} className="flex items-center gap-2">
                       {goal.isCompleted ? (
-                        <CheckCircle2 className="text-success h-3.5 w-3.5 shrink-0" />
+                        <CheckCircle2 className="text-success size-4 shrink-0" />
                       ) : (
-                        <Circle className="text-muted-foreground h-3.5 w-3.5 shrink-0" />
+                        <Circle className="text-muted-foreground size-4 shrink-0" />
                       )}
                       <span
                         className={
@@ -380,7 +388,7 @@ function DashboardContent() {
                     </div>
                   ))}
                   {data.totalGoals > 5 && (
-                    <p className="text-muted-foreground pt-1 text-xs">
+                    <p className="text-muted-foreground text-xs">
                       +{data.totalGoals - 5} more goals
                     </p>
                   )}
@@ -390,48 +398,6 @@ function DashboardContent() {
           </Card>
         </div>
       )}
-
-      {/* Quick Links */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        {quickLinks.map((link) => (
-          <Link key={link.href} href={link.href}>
-            <Card className="hover:bg-accent h-full transition-colors">
-              <CardHeader>
-                <div className="flex items-center gap-3">
-                  <div className="bg-primary/10 text-primary flex size-10 shrink-0 items-center justify-center rounded-lg">
-                    <link.icon className="size-5" />
-                  </div>
-                  <div>
-                    <CardTitle className="text-lg">{link.label}</CardTitle>
-                  </div>
-                </div>
-              </CardHeader>
-              <CardContent>
-                <CardDescription>{link.description}</CardDescription>
-              </CardContent>
-            </Card>
-          </Link>
-        ))}
-        <button type="button" onClick={openConnections} className="cursor-pointer text-left">
-          <Card className="hover:bg-accent h-full transition-colors">
-            <CardHeader>
-              <div className="flex items-center gap-3">
-                <div className="bg-primary/10 text-primary flex size-10 shrink-0 items-center justify-center rounded-lg">
-                  <LinkIcon className="size-5" />
-                </div>
-                <div>
-                  <CardTitle className="text-lg">Plaid Connections</CardTitle>
-                </div>
-              </div>
-            </CardHeader>
-            <CardContent>
-              <CardDescription>
-                Connect bank accounts and sync balances automatically.
-              </CardDescription>
-            </CardContent>
-          </Card>
-        </button>
-      </div>
     </PageShell>
   );
 }

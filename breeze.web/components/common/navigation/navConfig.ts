@@ -17,8 +17,10 @@ import {
 } from 'lucide-react';
 
 export type RouteNavItem = {
+  /** Concise visible text in the desktop/mobile navigation. */
   label: string;
   to: string;
+  /** Full page heading, matching the route's PageHeader; shown as the link tooltip. */
   title: string;
   icon: LucideIcon;
   /** Reachable without signing in; kept in the nav for signed-out visitors. */
@@ -54,15 +56,15 @@ const accounts: RouteNavItem = {
   icon: Users,
 };
 const expenses: RouteNavItem = {
-  label: 'Expenses',
+  label: 'Recurring Expenses',
   to: '/expenses',
-  title: 'Expenses',
+  title: 'Recurring Expenses',
   icon: Receipt,
 };
 const future: RouteNavItem = {
   label: 'Future',
   to: '/future',
-  title: 'Future',
+  title: 'FIRE & Retirement Planner',
   icon: TrendingUp,
 };
 const goals: RouteNavItem = {
@@ -93,52 +95,60 @@ const taxes: RouteNavItem = {
 const debts: RouteNavItem = {
   label: 'Debts',
   to: '/debts',
-  title: 'Payoff strategy, order, and timeline',
+  title: 'Debt Payoff',
   icon: TrendingDown,
 };
 const retirementIncome: RouteNavItem = {
   label: 'Retirement Income',
   to: '/retirement-income',
-  title: 'HSA ladder, Roth conversions, and the withdrawal plan',
+  title: 'Retirement Income',
   icon: KeyRound,
 };
 const retirementLadder: RouteNavItem = {
   label: 'Ladder Calculator',
   to: '/retirement-ladder',
-  title: 'Year-by-year withdrawal ladder with taxes and penalties',
+  title: 'Retirement Ladder Calculator',
   icon: Mountain,
 };
 const taxPlanning: RouteNavItem = {
   label: 'Tax Estimator',
   to: '/tax-planning',
-  title: 'What-if tax estimate with arbitrary income and itemized deductions',
+  title: 'Tax Estimator',
   icon: ClipboardList,
 };
 
-// ── Mobile bottom tab bar: core categories ──
+// ── Mobile bottom tab bar: four core destinations + More ──
+// Keep this list small — five slots fit comfortably on the narrowest phones.
 
-export const routeNavItems: ReadonlyArray<RouteNavItem> = [
-  dashboard,
-  people,
-  accounts,
-  expenses,
-  future,
-  goals,
-];
+export const routeNavItems: ReadonlyArray<RouteNavItem> = [dashboard, accounts, budget, future];
 
-// ── Secondary routes: reached via the mobile "More" menu ──
-// Every route must live in `routeNavItems` or `secondaryNavItems` so it is
+export type MobileMoreGroup = {
+  label: string;
+  items: RouteNavItem[];
+};
+
+// ── Secondary routes: reached via the mobile "More" menu, grouped ──
+// Every route must live in `routeNavItems` or `mobileMoreGroups` so it is
 // reachable on mobile; `navGroups` only controls the desktop dropdowns.
 
-export const secondaryNavItems: ReadonlyArray<RouteNavItem> = [
-  budget,
-  debts,
-  taxes,
-  retirementIncome,
-  retirementLadder,
-  taxPlanning,
-  mortgage,
+export const mobileMoreGroups: ReadonlyArray<MobileMoreGroup> = [
+  {
+    label: 'Household',
+    items: [people, expenses, goals],
+  },
+  {
+    label: 'Money & taxes',
+    items: [debts, taxes, taxPlanning],
+  },
+  {
+    label: 'Retirement & tools',
+    items: [retirementIncome, retirementLadder, mortgage],
+  },
 ];
+
+export const secondaryNavItems: ReadonlyArray<RouteNavItem> = mobileMoreGroups.flatMap(
+  (group) => group.items,
+);
 
 // ── Desktop nav bar: standalone links + grouped dropdowns ──
 
@@ -180,6 +190,14 @@ export const visibleNavGroups = (
   groups: ReadonlyArray<NavGroup>,
   isSignedIn: boolean,
 ): ReadonlyArray<NavGroup> =>
+  groups
+    .map((group) => ({ ...group, items: [...visibleNavItems(group.items, isSignedIn)] }))
+    .filter((group) => group.items.length > 0);
+
+export const visibleMobileMoreGroups = (
+  groups: ReadonlyArray<MobileMoreGroup>,
+  isSignedIn: boolean,
+): ReadonlyArray<MobileMoreGroup> =>
   groups
     .map((group) => ({ ...group, items: [...visibleNavItems(group.items, isSignedIn)] }))
     .filter((group) => group.items.length > 0);

@@ -40,10 +40,30 @@ export const TaxResults = ({ estimate, isLoading = false }: TaxResultsProps) => 
     });
 
   const results = [
-    { label: 'Taxable Income', value: estimate.taxableIncome, type: 'currency' },
-    { label: 'Tax Owed', value: estimate.taxOwed, type: 'currency' },
-    { label: 'Effective Tax Rate', value: estimate.effectiveRate, type: 'percent' },
-    { label: 'Marginal Tax Rate', value: estimate.marginalRate, type: 'percent' },
+    {
+      label: 'Taxable Income',
+      value: estimate.taxableIncome,
+      type: 'currency',
+      hint: 'Income after deductions',
+    },
+    {
+      label: 'Tax Owed',
+      value: estimate.taxOwed,
+      type: 'currency',
+      hint: 'Federal tax for the year',
+    },
+    {
+      label: 'Effective Tax Rate',
+      value: estimate.effectiveRate,
+      type: 'percent',
+      hint: 'Average rate on taxable income',
+    },
+    {
+      label: 'Marginal Tax Rate',
+      value: estimate.marginalRate,
+      type: 'percent',
+      hint: 'Rate on your next dollar',
+    },
   ];
 
   return (
@@ -53,6 +73,7 @@ export const TaxResults = ({ estimate, isLoading = false }: TaxResultsProps) => 
           key={result.label}
           label={result.label}
           value={result.type === 'currency' ? fc(result.value) : formatPercent(result.value)}
+          hint={result.hint}
         />
       ))}
     </div>

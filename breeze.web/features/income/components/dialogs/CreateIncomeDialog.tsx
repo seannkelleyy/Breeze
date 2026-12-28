@@ -8,6 +8,7 @@ import { FormInputField } from '@/components/common/form/FormInputField';
 import { Button } from '@/components/ui/button';
 import { usePostIncome } from '@/features/income/hooks/index';
 import { useCurrentUser } from '@/lib/providers/CurrentUserProvider';
+import { todayISO } from '@/lib/dates';
 
 /**
  * Component for creating a new income.
@@ -23,7 +24,7 @@ export const CreateIncomeDialog = () => {
     defaultValues: {
       name: '',
       amount: '',
-      date: new Date().toISOString().split('T')[0],
+      date: todayISO(),
     },
   });
 
@@ -47,13 +48,10 @@ export const CreateIncomeDialog = () => {
     });
   };
 
-  const dialogTrigger = <Button>Add Income</Button>;
+  const dialogTrigger = <Button variant="outline">Add Income</Button>;
 
   const inputFields = (
     <>
-      <p className="text-muted-foreground text-sm">
-        For recurring payroll, use Manage Recurring Templates.
-      </p>
       <FormInputField form={form} name="name" label="Name" placeholder="e.g., Paycheck" />
       <FormInputField form={form} name="amount" label="Amount" type="number" placeholder="0.00" />
       <FormInputField form={form} name="date" label="Date" type="date" placeholder="YYYY-MM-DD" />

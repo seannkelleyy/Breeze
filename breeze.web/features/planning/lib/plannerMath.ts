@@ -13,18 +13,40 @@ import * as plannerConstants from './constants';
 
 const { isNonContributingAccountType } = plannerConfig;
 
+/** Shared series colors for the projection chart, kept in one place. */
+export const plannerSeriesColors = {
+  totalBalance: 'var(--chart-header)',
+  investable: 'var(--chart-2)',
+  property: 'var(--chart-4)',
+} as const;
+
 export const plannerChartConfig = {
-  totalBalance: { label: 'All Assets', color: 'var(--chart-1)' },
-  investable: { label: 'Investable', color: 'var(--chart-2)' },
-  property: { label: 'Property', color: 'var(--chart-4)' },
+  totalBalance: { label: 'Total Portfolio', color: plannerSeriesColors.totalBalance },
+  investable: { label: 'Investable', color: plannerSeriesColors.investable },
+  property: { label: 'Property', color: plannerSeriesColors.property },
 } satisfies ChartConfig;
+
+/**
+ * Per-account line colors. These deliberately skip the aggregate series colors
+ * (chart-header, chart-2, chart-4) so account lines stay visually distinct.
+ */
 export const accountLineColors = [
-  'var(--chart-2)',
   'var(--chart-3)',
-  'var(--chart-4)',
   'var(--chart-5)',
-  'var(--chart-1)',
-];
+  'var(--chart-6)',
+  'var(--chart-7)',
+  'var(--chart-8)',
+  'var(--chart-9)',
+  'var(--chart-10)',
+  'var(--chart-11)',
+] as const;
+
+/** Stable account-line color for an account's sorted index. */
+export const accountLineColorAt = (index: number): string => {
+  const count = accountLineColors.length;
+  const normalized = ((Math.trunc(index) % count) + count) % count;
+  return accountLineColors[normalized];
+};
 export const clamp = (v: number, m = 0): number => (Number.isFinite(v) ? Math.max(m, v) : m);
 export const toIsoDate = (d: Date): string =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;

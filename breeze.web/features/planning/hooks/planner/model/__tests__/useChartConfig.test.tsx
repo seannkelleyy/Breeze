@@ -4,6 +4,7 @@ import { renderHook } from '@testing-library/react';
 import type { PlannerAccount } from '@/features/planning/types/account';
 import { useChartConfig } from '../useChartConfig';
 import { useFinancialMathSnapshot } from '../useFinancialMathSnapshot';
+import { accountLineColorAt } from '@/features/planning/lib/plannerMath';
 import type { Household, Portfolio } from '../types';
 
 const account = (overrides: Partial<PlannerAccount> = {}): PlannerAccount => ({
@@ -66,9 +67,22 @@ describe('useChartConfig', () => {
 
     expect(config['account-0']).toMatchObject({ label: 'Brokerage' });
     expect(config['account-1']).toMatchObject({ label: 'Roth IRA' });
+    expect(config['account-0'].color).toBe(accountLineColorAt(0));
+    expect(config['account-1'].color).toBe(accountLineColorAt(1));
     expect(config['account-0'].color).not.toBe(config['account-1'].color);
     // Shared series (e.g. total balance) survive alongside the accounts.
     expect(config.totalBalance).toBeDefined();
+  });
+
+  it('cycles account line colors when there are more accounts than colors', () => {
+    const accounts = Array.from({ length: 9 }, (_, i) =>
+      account({ id: `a${i}`, name: `Account ${i}` }),
+    );
+
+    const { result } = renderHook(() => useChartConfig(accounts));
+
+    const config = result.current as Record<string, { color?: string }>;
+    expect(config['account-8'].color).toBe(accountLineColorAt(0));
   });
 
   it('returns only the shared series with no accounts', () => {

@@ -8,6 +8,21 @@
 
 import type { AccountType } from '../types/account';
 import type { ApiAssetType, ApiLiabilityType } from '../types/apiAsset';
+import { accountTypeOptions, liabilityTypeOptions } from './config';
+
+const accountTypeLabels = new Map<string, string>(
+  accountTypeOptions.map((option) => [option.value, option.label]),
+);
+const liabilityTypeLabels = new Map<string, string>(
+  liabilityTypeOptions.map((option) => [option.value, option.label]),
+);
+
+const humanizeApiType = (apiType: string): string =>
+  apiType
+    .replace(/^_/, '')
+    .replace(/_/g, ' ')
+    .toLowerCase()
+    .replace(/\b\w/g, (letter) => letter.toUpperCase());
 
 /**
  * Maps a frontend AccountType to the corresponding backend ApiAssetType.
@@ -58,6 +73,19 @@ export function apiAssetTypeToAccountType(apiType: ApiAssetType): AccountType {
   };
 
   return mapping[apiType];
+}
+
+/** Human-readable label for an API asset type (e.g. `ROTH_IRA` → "Roth IRA"). */
+export function apiAssetTypeLabel(apiType: string): string {
+  const accountType = apiAssetTypeToAccountType(apiType as ApiAssetType) as AccountType | undefined;
+  return (accountType && accountTypeLabels.get(accountType)) ?? humanizeApiType(apiType);
+}
+
+/** Human-readable label for an API liability type (e.g. `AUTO_LOAN` → "Auto Loan"). */
+export function apiLiabilityTypeLabel(apiType: string): string {
+  const accountType = apiLiabilityTypeToAccountType(apiType as ApiLiabilityType) as
+    AccountType | undefined;
+  return (accountType && liabilityTypeLabels.get(accountType)) ?? humanizeApiType(apiType);
 }
 
 /**

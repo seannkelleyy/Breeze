@@ -1,9 +1,7 @@
 'use client';
 import {
   createContext,
-  Dispatch,
   type ReactNode,
-  SetStateAction,
   useCallback,
   useContext,
   useEffect,
@@ -37,8 +35,6 @@ const CURRENT_USER_QUERY = graphql(`
       maxTaxBracketId
       filingStatus
       payoffStrategy
-      budgetEnabled
-      monthlyExpenses
       setupCompleted
       disclaimerAccepted
       disclaimerAcceptedAt
@@ -50,8 +46,6 @@ const UPDATE_USER_SETUP_MUTATION = graphql(`
   mutation UpdateUserSetup($input: UpdateUserSetupInput!) {
     updateUserSetup(input: $input) {
       id
-      budgetEnabled
-      monthlyExpenses
       setupCompleted
       disclaimerAccepted
       disclaimerAcceptedAt
@@ -102,17 +96,12 @@ interface CurrentUserContextValue {
   deductionType: 'STANDARD' | 'ITEMIZED';
   updateFilingStatus: (next: 'SINGLE' | 'MFJ' | 'MFS' | 'HOH') => void;
   updateDeductionType: (next: 'STANDARD' | 'ITEMIZED') => void;
-  budgetEnabled: boolean;
-  setBudgetEnabled: Dispatch<SetStateAction<boolean>>;
-  monthlyExpenses: number | null;
-  setMonthlyExpenses: Dispatch<SetStateAction<number | null>>;
   setupCompleted: boolean;
-  setSetupCompleted: Dispatch<SetStateAction<boolean>>;
   disclaimerAccepted: boolean;
-  setDisclaimerAccepted: Dispatch<SetStateAction<boolean>>;
+  setupWizardOpen: boolean;
+  openSetupWizard: () => void;
+  closeSetupWizard: () => void;
   updateUserSetup: (input: {
-    budgetEnabled?: boolean;
-    monthlyExpenses?: string;
     setupCompleted?: boolean;
     disclaimerAccepted?: boolean;
   }) => Promise<void>;
@@ -150,10 +139,9 @@ export const CurrentUserProvider = ({ children }: CurrentUserProviderProps) => {
   const [maxTaxBracketId, setMaxTaxBracketId] = useState<string | null>(null);
   const [filingStatus, setFilingStatus] = useState<'SINGLE' | 'MFJ' | 'MFS' | 'HOH'>('SINGLE');
   const [payoffStrategy, setPayoffStrategy] = useState<'AVALANCHE' | 'SNOWBALL'>('AVALANCHE');
-  const [budgetEnabled, setBudgetEnabled] = useState(false);
-  const [monthlyExpenses, setMonthlyExpenses] = useState<number | null>(null);
   const [setupCompleted, setSetupCompleted] = useState(false);
   const [disclaimerAccepted, setDisclaimerAccepted] = useState(false);
+  const [setupWizardOpen, setSetupWizardOpen] = useState(false);
   const [resolvedUserId, setResolvedUserId] = useState<string>('');
   const [accountError, setAccountError] = useState<string | null>(null);
   const [loadAttempt, setLoadAttempt] = useState(0);
@@ -165,6 +153,9 @@ export const CurrentUserProvider = ({ children }: CurrentUserProviderProps) => {
     setAccountError(null);
     setLoadAttempt((attempt) => attempt + 1);
   }, []);
+
+  const openSetupWizard = useCallback(() => setSetupWizardOpen(true), []);
+  const closeSetupWizard = useCallback(() => setSetupWizardOpen(false), []);
 
   const persistPreferences = async (
     nextCurrencyCode: string,
@@ -291,8 +282,6 @@ export const CurrentUserProvider = ({ children }: CurrentUserProviderProps) => {
   };
 
   const updateUserSetup = async (input: {
-    budgetEnabled?: boolean;
-    monthlyExpenses?: string;
     setupCompleted?: boolean;
     disclaimerAccepted?: boolean;
   }) => {
@@ -300,11 +289,12 @@ export const CurrentUserProvider = ({ children }: CurrentUserProviderProps) => {
       return;
     }
     // Optimistic local state; kept on failure so future writes are allowed.
-    if (input.budgetEnabled !== undefined) {
-      setBudgetEnabled(input.budgetEnabled);
+    if (input.setupCompleted !== undefined) {
+      setSetupCompleted(input.setupCompleted);
+      if (input.setupCompleted) setSetupWizardOpen(false);
     }
-    if (input.monthlyExpenses !== undefined) {
-      setMonthlyExpenses(Number(input.monthlyExpenses));
+    if (input.disclaimerAccepted !== undefined) {
+      setDisclaimerAccepted(input.disclaimerAccepted);
     }
     try {
       await request(UPDATE_USER_SETUP_MUTATION, { input });
@@ -395,14 +385,9 @@ export const CurrentUserProvider = ({ children }: CurrentUserProviderProps) => {
           setMaxTaxBracketId(response.me.maxTaxBracketId ?? null);
           setFilingStatus(response.me.filingStatus ?? 'SINGLE');
           setPayoffStrategy(response.me.payoffStrategy ?? 'AVALANCHE');
-          setBudgetEnabled(response.me.budgetEnabled);
-          setMonthlyExpenses(
-            response.me.monthlyExpenses != null
-              ? Number.parseFloat(response.me.monthlyExpenses)
-              : null,
-          );
           setSetupCompleted(response.me.setupCompleted);
           setDisclaimerAccepted(response.me.disclaimerAccepted);
+          setSetupWizardOpen(!response.me.setupCompleted);
           loadedPreferencesForUserRef.current = clerkIdentityId;
           return;
         }
@@ -423,7 +408,10 @@ export const CurrentUserProvider = ({ children }: CurrentUserProviderProps) => {
               payoffStrategy,
             },
           });
-          if (createResp?.createUser?.id) setResolvedUserId(createResp.createUser.id);
+          if (createResp?.createUser?.id) {
+            setResolvedUserId(createResp.createUser.id);
+            setSetupWizardOpen(true);
+          }
         }
       } catch (error) {
         if (isCancelled) {
@@ -445,6 +433,7 @@ export const CurrentUserProvider = ({ children }: CurrentUserProviderProps) => {
         setMaxTaxBracketId(null);
         setFilingStatus('SINGLE');
         setPayoffStrategy('AVALANCHE');
+        setSetupWizardOpen(false);
       }
     };
 
@@ -497,14 +486,11 @@ export const CurrentUserProvider = ({ children }: CurrentUserProviderProps) => {
     updateDeductionType,
     filingStatus,
     deductionType,
-    budgetEnabled,
-    setBudgetEnabled,
-    monthlyExpenses,
-    setMonthlyExpenses,
     setupCompleted,
-    setSetupCompleted,
     disclaimerAccepted,
-    setDisclaimerAccepted,
+    setupWizardOpen,
+    openSetupWizard,
+    closeSetupWizard,
     updateUserSetup,
   };
 

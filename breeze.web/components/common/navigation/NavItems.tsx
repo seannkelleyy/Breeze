@@ -22,7 +22,12 @@ export const NavRouteItem = ({ label, to, title, icon: Icon }: RouteItemProps) =
       variant="ghost"
       className={cn(isActive && 'bg-primary text-primary-foreground')}
     >
-      <Link href={to} title={title} className="flex items-center gap-1.5">
+      <Link
+        href={to}
+        title={title}
+        aria-current={isActive ? 'page' : undefined}
+        className="flex items-center gap-1.5"
+      >
         <Icon className="h-4 w-4" />
         {label}
       </Link>

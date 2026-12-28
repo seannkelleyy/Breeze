@@ -127,8 +127,6 @@ table "users" {
   column "max_tax_bracket_id"   { type = uuid           null = true }
   column "filing_status"        { type = enum.filing_status }
   column "payoff_strategy"      { type = enum.payoff_strategy }
-  column "budget_enabled"       { type = boolean       default = false }
-  column "monthly_expenses"     { type = numeric(12,2)  null = true }
   column "setup_completed"      { type = boolean       default = false }
   column "disclaimer_accepted"  { type = boolean       default = false }
   column "disclaimer_accepted_at" { type = timestamptz  null = true }

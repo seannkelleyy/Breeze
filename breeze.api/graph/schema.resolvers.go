@@ -596,68 +596,6 @@ func (r *mutationResolver) DeleteIncome(ctx context.Context, id string) (bool, e
 	return true, nil
 }
 
-// CreateRecurringIncome is the resolver for the createRecurringIncome field.
-func (r *mutationResolver) CreateRecurringIncome(ctx context.Context, input model.CreateRecurringIncomeInput) (*model.RecurringIncome, error) {
-	svcInput, err := createRecurringIncomeInputFromModel(&input)
-	if err != nil {
-		return nil, r.mapErr(ctx, err)
-	}
-
-	userID, err := resolveUserIDFromCtx(ctx, r.UserService)
-	if err != nil {
-		return nil, r.mapErr(ctx, err)
-	}
-	svcInput.UserID = userID
-
-	income, err := r.RecurringIncomeService.Create(ctx, svcInput)
-	if err != nil {
-		return nil, r.mapErr(ctx, err)
-	}
-
-	return mapRecurringIncomeToModel(income), nil
-}
-
-// UpdateRecurringIncome is the resolver for the updateRecurringIncome field.
-func (r *mutationResolver) UpdateRecurringIncome(ctx context.Context, input model.UpdateRecurringIncomeInput) (*model.RecurringIncome, error) {
-	svcInput, err := updateRecurringIncomeInputFromModel(&input)
-	if err != nil {
-		return nil, r.mapErr(ctx, err)
-	}
-
-	userID, err := resolveUserIDFromCtx(ctx, r.UserService)
-	if err != nil {
-		return nil, r.mapErr(ctx, err)
-	}
-	income, err := r.RecurringIncomeService.Update(ctx, userID, svcInput)
-	if err != nil {
-		return nil, r.mapErr(ctx, err)
-	}
-
-	return mapRecurringIncomeToModel(income), nil
-}
-
-// DeleteRecurringIncome is the resolver for the deleteRecurringIncome field.
-func (r *mutationResolver) DeleteRecurringIncome(ctx context.Context, id string) (bool, error) {
-	parsedID, err := uuid.Parse(id)
-	if err != nil {
-		return false, fmt.Errorf("invalid recurring income id: %w", err)
-	}
-
-	userID, err := resolveUserIDFromCtx(ctx, r.UserService)
-	if err != nil {
-		return false, r.mapErr(ctx, err)
-	}
-	err = r.RecurringIncomeService.Delete(ctx, userID, parsedID)
-	if err != nil {
-		if errors.Is(err, service.ErrNotFound) {
-			return false, nil
-		}
-		return false, r.mapErr(ctx, err)
-	}
-
-	return true, nil
-}
-
 // CreateRecurringExpense is the resolver for the createRecurringExpense field.
 func (r *mutationResolver) CreateRecurringExpense(ctx context.Context, input model.CreateRecurringExpenseInput) (*model.RecurringExpense, error) {
 	svcInput, err := createRecurringExpenseInputFromModel(&input)
@@ -1078,18 +1016,6 @@ func (r *mutationResolver) UpdateUserSetup(ctx context.Context, input model.Upda
 
 	setupInput := service.UpdateSetupInput{
 		ID: userID,
-	}
-
-	if input.BudgetEnabled != nil {
-		setupInput.BudgetEnabled = input.BudgetEnabled
-	}
-
-	if input.MonthlyExpenses != nil {
-		monthlyExpenses, err := decimal.Parse(*input.MonthlyExpenses)
-		if err != nil {
-			return nil, fmt.Errorf("invalid monthly expenses: %w", err)
-		}
-		setupInput.MonthlyExpenses = &monthlyExpenses
 	}
 
 	if input.SetupCompleted != nil {
@@ -1780,48 +1706,6 @@ func (r *queryResolver) Incomes(ctx context.Context, budgetID string) ([]*model.
 	for i := range incomes {
 		income := incomes[i]
 		out = append(out, mapIncomeToModel(&income))
-	}
-
-	return out, nil
-}
-
-// RecurringIncome is the resolver for the recurringIncome field.
-func (r *queryResolver) RecurringIncome(ctx context.Context, id string) (*model.RecurringIncome, error) {
-	parsedID, err := uuid.Parse(id)
-	if err != nil {
-		return nil, fmt.Errorf("invalid recurring income id: %w", err)
-	}
-
-	income, err := r.RecurringIncomeService.GetByID(ctx, parsedID)
-	if err != nil {
-		if errors.Is(err, service.ErrNotFound) {
-			return nil, nil
-		}
-		return nil, r.mapErr(ctx, err)
-	}
-
-	if err := r.ensureOwned(ctx, income.UserID); err != nil {
-		return nil, r.mapErr(ctx, err)
-	}
-	return mapRecurringIncomeToModel(income), nil
-}
-
-// RecurringIncomes is the resolver for the recurringIncomes field.
-func (r *queryResolver) RecurringIncomes(ctx context.Context) ([]*model.RecurringIncome, error) {
-	userID, err := resolveUserIDFromCtx(ctx, r.UserService)
-	if err != nil {
-		return nil, r.mapErr(ctx, err)
-	}
-
-	incomes, err := r.RecurringIncomeService.ListByUserID(ctx, userID)
-	if err != nil {
-		return nil, r.mapErr(ctx, err)
-	}
-
-	out := make([]*model.RecurringIncome, 0, len(incomes))
-	for i := range incomes {
-		income := incomes[i]
-		out = append(out, mapRecurringIncomeToModel(&income))
 	}
 
 	return out, nil

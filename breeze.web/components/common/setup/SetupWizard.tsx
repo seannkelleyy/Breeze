@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -13,37 +14,43 @@ import {
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Progress } from '@/components/ui/progress';
-import { FormattedNumberInput } from '@/components/common/form/FormattedNumberInput';
 import { useCurrentUser } from '@/lib/providers/CurrentUserProvider';
 import { usePlannerUiState } from '@/features/planning/hooks/usePlannerUiState';
 import { usePlannerHydration } from '@/features/planning/hooks/usePlannerHydration';
+import {
+  getRecurringExpensesMonthlyTotal,
+  useRecurringExpenseTemplates,
+} from '@/features/recurring/hooks/recurringTemplateServices';
+import { formatCurrencyWithCode } from '@/lib/utils';
 import AccountsCard from '@/features/planning/components/AccountsCard';
 import PeopleCard from '@/features/planning/components/PeopleCard';
-
-const STEPS = ['Welcome', 'People', 'Accounts', 'Expenses', 'Goals', 'Disclaimer'] as const;
+import { SETUP_STEPS } from '@/components/common/setup/setupSteps';
 
 export const SetupWizard = () => {
   const {
     isLoaded,
     isSignedIn,
     setupCompleted,
-    monthlyExpenses,
-    setMonthlyExpenses,
+    setupWizardOpen,
+    closeSetupWizard,
     updateUserSetup,
+    currencyCode,
   } = useCurrentUser();
+  const { data: recurringExpenses = [] } = useRecurringExpenseTemplates();
   const [stepIndex, setStepIndex] = useState(0);
   const [acknowledged, setAcknowledged] = useState(false);
-  const [manualClose, setManualClose] = useState(false);
   const router = useRouter();
   const { collapsedSections } = usePlannerUiState();
   usePlannerHydration();
 
-  const open = isLoaded && isSignedIn && !setupCompleted && !manualClose;
-  const step = STEPS[stepIndex];
-  const progress = ((stepIndex + 1) / STEPS.length) * 100;
+  const open = isLoaded && isSignedIn && !setupCompleted && setupWizardOpen;
+  const step = SETUP_STEPS[stepIndex];
+  const progress = ((stepIndex + 1) / SETUP_STEPS.length) * 100;
+  const recurringMonthlyTotal = getRecurringExpensesMonthlyTotal(recurringExpenses);
+  const fc = (value: number) => formatCurrencyWithCode(value, currencyCode);
 
   const next = () => {
-    if (stepIndex < STEPS.length - 1) {
+    if (stepIndex < SETUP_STEPS.length - 1) {
       setStepIndex((i) => i + 1);
     }
   };
@@ -54,22 +61,23 @@ export const SetupWizard = () => {
     }
   };
 
+  const resetAndClose = () => {
+    setStepIndex(0);
+    setAcknowledged(false);
+    closeSetupWizard();
+  };
+
   const skip = () => {
-    void updateUserSetup({ setupCompleted: true });
-    setManualClose(true);
+    resetAndClose();
   };
 
   const finish = () => {
+    const accepted = acknowledged;
+    resetAndClose();
     void updateUserSetup({
       setupCompleted: true,
-      disclaimerAccepted: acknowledged,
+      disclaimerAccepted: accepted,
     });
-    setManualClose(true);
-  };
-
-  const provisionMonthlyExpenses = (value: number) => {
-    setMonthlyExpenses(value);
-    void updateUserSetup({ monthlyExpenses: String(value) });
   };
 
   return (
@@ -78,11 +86,11 @@ export const SetupWizard = () => {
         <div className="space-y-2 pb-2">
           <Progress value={progress} />
           <p className="text-muted-foreground text-xs">
-            Step {stepIndex + 1} of {STEPS.length}
+            Step {stepIndex + 1} of {SETUP_STEPS.length}
           </p>
         </div>
 
-        {step === 'Welcome' && (
+        {step.id === 'welcome' && (
           <div className="space-y-4">
             <DialogHeader>
               <DialogTitle className="text-2xl">Welcome to Breeze</DialogTitle>
@@ -102,7 +110,7 @@ export const SetupWizard = () => {
           </div>
         )}
 
-        {step === 'People' && (
+        {step.id === 'people' && (
           <div className="space-y-4">
             <DialogHeader>
               <DialogTitle>Your Household</DialogTitle>
@@ -122,7 +130,7 @@ export const SetupWizard = () => {
           </div>
         )}
 
-        {step === 'Accounts' && (
+        {step.id === 'accounts' && (
           <div className="space-y-4">
             <DialogHeader>
               <DialogTitle>Your Accounts</DialogTitle>
@@ -142,49 +150,47 @@ export const SetupWizard = () => {
           </div>
         )}
 
-        {step === 'Expenses' && (
+        {step.id === 'expenses' && (
           <div className="space-y-4">
             <DialogHeader>
-              <DialogTitle>Monthly Expenses</DialogTitle>
+              <DialogTitle>Recurring Expenses</DialogTitle>
               <DialogDescription>
-                Your monthly spend drives your savings rate and FIRE targets. Enter how much you
-                spend per month, or enable the Budget to track it precisely.
+                Recurring expenses drive your savings rate and FIRE targets. Add or edit them on the
+                Recurring Expenses page anytime.
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-3">
-              <div className="space-y-1">
-                <Label htmlFor="setup-monthly-expenses">Monthly Expenses</Label>
-                <FormattedNumberInput
-                  id="setup-monthly-expenses"
-                  value={monthlyExpenses ?? 0}
-                  onValueChange={provisionMonthlyExpenses}
-                  maxFractionDigits={2}
-                />
+              <div className="bg-muted/50 space-y-1 rounded-lg border px-4 py-3">
+                <p className="text-lg font-semibold tabular-nums">
+                  {fc(recurringMonthlyTotal)}{' '}
+                  <span className="text-muted-foreground text-xs font-normal">per month</span>
+                </p>
+                <p className="text-muted-foreground text-xs">
+                  {recurringExpenses.length === 0
+                    ? 'No recurring expenses yet'
+                    : `${recurringExpenses.length} recurring expense${
+                        recurringExpenses.length === 1 ? '' : 's'
+                      }`}
+                </p>
               </div>
-              <div className="flex items-center gap-2">
-                <Checkbox
-                  id="setup-budget-enabled"
-                  onCheckedChange={(checked) =>
-                    void updateUserSetup({ budgetEnabled: Boolean(checked) })
-                  }
-                />
-                <Label htmlFor="setup-budget-enabled">
-                  Track expenses in detail with the Budget tool
-                </Label>
-              </div>
+              <Button variant="outline" asChild>
+                <Link href="/expenses" onClick={resetAndClose}>
+                  Manage Recurring Expenses
+                </Link>
+              </Button>
             </div>
             <div className="flex justify-between pt-2">
               <Button variant="ghost" onClick={back}>
                 <ArrowLeft className="h-4 w-4" /> Back
               </Button>
-              <Button onClick={next} disabled={(monthlyExpenses ?? 0) <= 0}>
+              <Button onClick={next}>
                 Continue <ArrowRight className="h-4 w-4" />
               </Button>
             </div>
           </div>
         )}
 
-        {step === 'Goals' && (
+        {step.id === 'goals' && (
           <div className="space-y-4">
             <DialogHeader>
               <DialogTitle>Goals</DialogTitle>
@@ -203,7 +209,7 @@ export const SetupWizard = () => {
                 </Button>
                 <Button
                   onClick={() => {
-                    setManualClose(true);
+                    resetAndClose();
                     router.push('/goals');
                   }}
                 >
@@ -214,7 +220,7 @@ export const SetupWizard = () => {
           </div>
         )}
 
-        {step === 'Disclaimer' && (
+        {step.id === 'disclaimer' && (
           <div className="space-y-4">
             <DialogHeader>
               <DialogTitle>Important Disclaimer</DialogTitle>

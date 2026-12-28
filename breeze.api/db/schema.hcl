@@ -277,17 +277,6 @@ table "users" {
     null = false
   }
 
-  column "budget_enabled" {
-    type    = boolean
-    null    = false
-    default = sql("false")
-  }
-
-  column "monthly_expenses" {
-    type = numeric(12,2)
-    null = true
-  }
-
   column "setup_completed" {
     type    = boolean
     null    = false

@@ -2,6 +2,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useCurrentUser } from '@/lib/providers/CurrentUserProvider';
+import { toISODate, todayISO } from '@/lib/dates';
 import useGraphql from '@/lib/services/useGraphql';
 import {
   ASSIGN_TRANSACTION_CATEGORY,
@@ -44,10 +45,8 @@ export const useTransactions = (months = 6) => {
   const queryKey = ['transactions', userId, months];
 
   const now = new Date();
-  const toDate = now.toISOString().slice(0, 10);
-  const fromDate = new Date(now.getFullYear(), now.getMonth() - months, now.getDate())
-    .toISOString()
-    .slice(0, 10);
+  const toDate = todayISO();
+  const fromDate = toISODate(new Date(now.getFullYear(), now.getMonth() - months, now.getDate()));
 
   const { data, isLoading, isError } = useQuery<BankTransaction[]>({
     queryKey,

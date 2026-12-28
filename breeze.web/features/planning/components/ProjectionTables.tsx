@@ -4,6 +4,7 @@ import { ChevronUp, ChevronDown } from 'lucide-react';
 
 import { formatCurrencyWithCode } from '@/lib/utils';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { HelpDisclosure } from '@/components/common/HelpDisclosure';
 import {
   Table,
   TableBody,
@@ -116,9 +117,16 @@ const ProjectionTables = ({ sections, data }: ProjectionTablesProps) => {
         <div>
           <CardTitle>Account Contribution Breakdown</CardTitle>
           <CardDescription>
-            Per-account monthly amounts, limits, and projected values at target age. Click column
-            headers to sort.
+            Monthly contributions, limits, and projected value per account.
           </CardDescription>
+          <HelpDisclosure label="How to read this table" className="mt-1">
+            <p>Click any column header to sort.</p>
+            <p>
+              Annual vs. Limit compares employee contributions with the IRS limit for the year — red
+              means the limit is exceeded.
+            </p>
+            <p>Projected value uses each account&apos;s growth rate to age {targetAge}.</p>
+          </HelpDisclosure>
         </div>
         {accountBreakdownToggleControl}
       </CardHeader>

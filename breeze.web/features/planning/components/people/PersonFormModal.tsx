@@ -559,10 +559,12 @@ export function PersonFormModal({
                       </label>
                       <Button
                         type="button"
-                        variant="destructive"
+                        variant="ghost"
                         size="icon"
-                        className="size-8"
+                        className="text-muted-foreground hover:text-destructive size-8 cursor-pointer"
                         onClick={() => removeWithholding(d)}
+                        aria-label={`Remove ${d.name || 'withholding'}`}
+                        title="Remove withholding"
                       >
                         <Trash2 className="size-3.5" />
                       </Button>

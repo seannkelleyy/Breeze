@@ -21,11 +21,8 @@ import {
   RecurringExpenseTemplate,
   ScheduleType,
 } from '@/features/recurring/hooks/recurringTemplateServices';
-
-function toDateInputValue(dateStr: string | null | undefined): string {
-  if (!dateStr) return '';
-  return dateStr.slice(0, 10);
-}
+import { toISODate, todayISO } from '@/lib/dates';
+import { validateRecurringExpenseTemplate } from '@/features/recurring/lib/validation';
 
 function makeDefaultRecurringExpenseTemplate(
   today: string,
@@ -40,23 +37,17 @@ function makeDefaultRecurringExpenseTemplate(
   };
 }
 
-interface RecurringExpenseTemplateErrors {
-  name?: string;
-  amount?: string;
-  startDate?: string;
-  endDate?: string;
-}
+type TemplateInput = Omit<RecurringExpenseTemplate, 'id' | 'userId' | 'createdAt' | 'updatedAt'>;
 
-function validateRecurringExpenseTemplate(
-  template: Omit<RecurringExpenseTemplate, 'id' | 'userId' | 'createdAt' | 'updatedAt'>,
-): RecurringExpenseTemplateErrors {
-  const errors: RecurringExpenseTemplateErrors = {};
-  if (!template.name.trim()) errors.name = 'Name is required.';
-  if (Number(template.amount) <= 0) errors.amount = 'Amount must be greater than 0.';
-  if (template.endDate && template.startDate && template.endDate < template.startDate) {
-    errors.endDate = 'End date must be on or after start date.';
-  }
-  return errors;
+function templateToFormInput(initial: RecurringExpenseTemplate): TemplateInput {
+  return {
+    name: initial.name,
+    amount: initial.amount,
+    recurrenceInterval: initial.recurrenceInterval,
+    paydayDayOfMonth: initial.recurrenceInterval === 'MONTHLY' ? initial.paydayDayOfMonth : null,
+    startDate: toISODate(initial.startDate),
+    endDate: initial.endDate ? toISODate(initial.endDate) : null,
+  };
 }
 
 const SCHEDULE_OPTIONS: { value: ScheduleType; label: string }[] = [
@@ -66,8 +57,6 @@ const SCHEDULE_OPTIONS: { value: ScheduleType; label: string }[] = [
   { value: 'QUARTERLY', label: 'Quarterly' },
   { value: 'YEARLY', label: 'Yearly' },
 ];
-
-type TemplateInput = Omit<RecurringExpenseTemplate, 'id' | 'userId' | 'createdAt' | 'updatedAt'>;
 
 interface RecurringExpenseFormDialogProps {
   open: boolean;
@@ -82,18 +71,8 @@ export function RecurringExpenseFormDialog({
   onSave,
   initial,
 }: RecurringExpenseFormDialogProps) {
-  const today = new Date().toISOString().slice(0, 10);
-  const [template, setTemplate] = useState<TemplateInput>(
-    initial
-      ? {
-          name: initial.name,
-          amount: initial.amount,
-          recurrenceInterval: initial.recurrenceInterval,
-          paydayDayOfMonth: initial.paydayDayOfMonth,
-          startDate: toDateInputValue(initial.startDate),
-          endDate: initial.endDate ? toDateInputValue(initial.endDate) : null,
-        }
-      : makeDefaultRecurringExpenseTemplate(today),
+  const [template, setTemplate] = useState<TemplateInput>(() =>
+    initial ? templateToFormInput(initial) : makeDefaultRecurringExpenseTemplate(todayISO()),
   );
   const [saving, setSaving] = useState(false);
   const [attemptedSave, setAttemptedSave] = useState(false);
@@ -117,7 +96,7 @@ export function RecurringExpenseFormDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[500px]">
         <DialogHeader>
-          <DialogTitle>{initial ? 'Edit Expense' : 'Add Expense'}</DialogTitle>
+          <DialogTitle>{initial ? 'Edit Recurring Expense' : 'Add Recurring Expense'}</DialogTitle>
         </DialogHeader>
         <div className="grid gap-4 py-2">
           <div className="space-y-2">
@@ -149,7 +128,17 @@ export function RecurringExpenseFormDialog({
             <Select
               value={template.recurrenceInterval}
               onValueChange={(v) =>
-                setTemplate((p) => ({ ...p, recurrenceInterval: v as ScheduleType }))
+                setTemplate((p) => {
+                  const recurrenceInterval = v as ScheduleType;
+                  if (recurrenceInterval === 'MONTHLY') {
+                    return {
+                      ...p,
+                      recurrenceInterval,
+                      paydayDayOfMonth: p.paydayDayOfMonth ?? 1,
+                    };
+                  }
+                  return { ...p, recurrenceInterval, paydayDayOfMonth: null };
+                })
               }
             >
               <SelectTrigger>
@@ -171,26 +160,38 @@ export function RecurringExpenseFormDialog({
                 type="number"
                 min={1}
                 max={31}
-                value={template.paydayDayOfMonth ?? 1}
+                step={1}
+                value={template.paydayDayOfMonth ?? ''}
                 onChange={(e) =>
-                  setTemplate((p) => ({ ...p, paydayDayOfMonth: Number(e.target.value) }))
+                  setTemplate((p) => ({
+                    ...p,
+                    paydayDayOfMonth: e.target.value === '' ? null : Number(e.target.value),
+                  }))
                 }
+                className={attemptedSave && errors.paydayDayOfMonth ? 'border-destructive' : ''}
               />
+              {attemptedSave && errors.paydayDayOfMonth && (
+                <p className="text-destructive text-xs">{errors.paydayDayOfMonth}</p>
+              )}
             </div>
           )}
           <div className="space-y-2">
             <Label>Start Date</Label>
             <Input
               type="date"
-              value={toDateInputValue(template.startDate)}
+              value={template.startDate}
               onChange={(e) => setTemplate((p) => ({ ...p, startDate: e.target.value }))}
+              className={attemptedSave && errors.startDate ? 'border-destructive' : ''}
             />
+            {attemptedSave && errors.startDate && (
+              <p className="text-destructive text-xs">{errors.startDate}</p>
+            )}
           </div>
           <div className="space-y-2">
             <Label>End Date (optional)</Label>
             <Input
               type="date"
-              value={toDateInputValue(template.endDate)}
+              value={template.endDate ?? ''}
               onChange={(e) => setTemplate((p) => ({ ...p, endDate: e.target.value || null }))}
               className={attemptedSave && errors.endDate ? 'border-destructive' : ''}
             />

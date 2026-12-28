@@ -433,15 +433,19 @@ export function AccountListItem({
                 setEditing(true);
                 onEditDialogChange?.(true);
               }}
+              aria-label={`Edit ${account.name || 'account'}`}
+              title="Edit"
             >
               <Pencil className="size-3.5" />
             </Button>
             <Button
               variant="ghost"
               size="icon"
-              className="text-destructive hover:text-destructive size-8 cursor-pointer"
+              className="text-muted-foreground hover:text-destructive size-8 cursor-pointer"
               onClick={() => setShowDeleteConfirm(true)}
               disabled={isLastAccount}
+              aria-label={`Delete ${account.name || 'account'}`}
+              title="Delete"
             >
               <Trash2 className="size-3.5" />
             </Button>

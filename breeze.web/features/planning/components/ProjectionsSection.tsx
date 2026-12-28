@@ -46,11 +46,30 @@ interface ProjectionsSectionProps {
   collapses: SectionCollapse;
 }
 
-const ToggleBtn = ({ collapsed, onClick }: { collapsed: boolean; onClick: () => void }) => (
-  <Button type="button" variant="ghost" size="icon" onClick={onClick}>
-    {collapsed ? <ChevronDown className="h-4 w-4" /> : <ChevronUp className="h-4 w-4" />}
-  </Button>
-);
+const ToggleBtn = ({
+  collapsed,
+  label,
+  onClick,
+}: {
+  collapsed: boolean;
+  label: string;
+  onClick: () => void;
+}) => {
+  const action = collapsed ? `Show ${label}` : `Hide ${label}`;
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon"
+      onClick={onClick}
+      aria-expanded={!collapsed}
+      aria-label={action}
+      title={action}
+    >
+      {collapsed ? <ChevronDown className="h-4 w-4" /> : <ChevronUp className="h-4 w-4" />}
+    </Button>
+  );
+};
 
 export function ProjectionsSection({
   currentAge,
@@ -92,7 +111,11 @@ export function ProjectionsSection({
         sections={{
           accountBreakdownCollapsed: accountBreakdown,
           accountBreakdownToggleControl: (
-            <ToggleBtn collapsed={accountBreakdown} onClick={() => onToggle('accountBreakdown')} />
+            <ToggleBtn
+              collapsed={accountBreakdown}
+              label="account breakdown"
+              onClick={() => onToggle('accountBreakdown')}
+            />
           ),
         }}
         data={{ accountBreakdownRows }}
