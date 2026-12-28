@@ -163,7 +163,8 @@ Cards should be scannable in one pass; keep explanations out of the default view
 - `app/goals/` — goals route (feature code in `features/goals/`)
 - `app/budget/` — budget route (feature code in `features/budget/`, `features/categories/`, `features/income/`, `features/expenses/`, `features/recurring/`)
 - `app/taxes/` — taxes route (feature code in `features/taxes/`)
-- `app/mortgage/`, `app/debts/`, `app/retirement-income/`, `app/retirement-ladder/`, `app/tax-planning/`, `app/expenses/` — route entry points composing `features/mortgage/`, `features/debts/`, `features/retirement-access/`, `features/retirement-ladder/`, `features/taxes/`, `features/expenses/`/`features/recurring/`
+- `app/mortgage/`, `app/debts/`, `app/retirement-income/`, `app/retirement-ladder/`, `app/tax-planning/` — route entry points composing `features/mortgage/`, `features/debts/`, `features/retirement-access/`, `features/retirement-ladder/`, `features/taxes/`
+- `app/expenses/` — Recurring Expenses route (recurring expense templates + bank transactions; feature code in `features/recurring/` and `features/expenses/`; form validation in `features/recurring/lib/validation.ts`, next-occurrence in `nextOccurrence.ts`)
 - `components/ui/` — shared shadcn components
 - `components/common/setup/` — setup wizard (auto-shows on first login) and the shared `SETUP_STEPS` definition used by the Dashboard checklist
 - `components/common/connections/` — bank connections dialog (opens from user menu, dashboard, empty states), root-level `PlaidAutoSync`, + Plaid Link button
@@ -186,7 +187,7 @@ features/
 ├── income/                      # income documents, hooks, UI, and types
 ├── categories/                  # category documents, hooks, UI, and types
 ├── budget/                      # budget operations, hooks, types, and context
-├── recurring/                   # recurring operations, hooks, and expense UI
+├── recurring/                   # recurring expense operations, hooks, validation, next occurrence, and UI
 ├── goals/                       # goal operations, API hook, types, logic, and UI
 ├── assets/                      # asset/liability operations
 ├── connections/                 # Plaid operations and hooks
@@ -376,7 +377,7 @@ breeze.web/
 │   ├── accounts/           # Accounts route
 │   ├── budget/             # Budget route and layout
 │   ├── debts/              # Debt payoff route
-│   ├── expenses/           # Expenses route
+│   ├── expenses/           # Recurring Expenses route
 │   ├── future/             # /future route entry point
 │   ├── goals/              # Goals route
 │   ├── mortgage/           # Mortgage calculator route
@@ -393,7 +394,7 @@ breeze.web/
 │   ├── income/              # Income documents, types, hooks, and UI
 │   ├── categories/          # Category documents, types, hooks, and UI
 │   ├── budget/              # Budget documents, hooks, types, and context
-│   ├── recurring/           # Recurring documents, hooks, and UI
+│   ├── recurring/           # Recurring expense documents, hooks, validation, and UI
 │   ├── goals/               # Goal documents, API hook, types, logic, and UI
 │   ├── assets/              # Asset/liability operations
 │   ├── connections/         # Plaid operations/hooks

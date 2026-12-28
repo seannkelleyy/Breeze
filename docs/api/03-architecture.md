@@ -121,7 +121,7 @@ return &expense, tx.Commit(ctx)
 Mutations that require transactions:
 
 - CreateExpense — expense + splits
-- CreateBudget — budget + recurring income/expense generation
+- createBudget (`BudgetMonthService.CreateOrUpdate`) — budget row + regenerated recurring income/expense categories + optional payroll incomes
 - PlaidSync — multiple transaction upserts
 - CreateNetWorthSnapshot — reads many tables, writes one
 

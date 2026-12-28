@@ -108,7 +108,7 @@ breeze.web/                          # Next.js 16 web app
 │   ├── people/                      # People page (household members)
 │   ├── goals/                       # Goals page (FOO checklist + goal CRUD)
 │   ├── budget/                      # Budget module
-│   ├── expenses/                    # Expense tracking UI
+│   ├── expenses/                    # Recurring Expenses route
 │   ├── debts/                       # Debt payoff page
 │   ├── mortgage/                    # Mortgage calculator (amortization, refinance, loan compare)
 │   ├── retirement-income/           # HSA receipts, Roth conversions, withdrawal plan
@@ -121,15 +121,15 @@ breeze.web/                          # Next.js 16 web app
 │   ├── ui/                          # shadcn components
 │   └── common/
 │       ├── navigation/              # Desktop + mobile nav
-│       ├── setup/                   # Setup wizard
-│       ├── connections/             # Bank connections dialog + Plaid Link button
+│       ├── setup/                   # Setup wizard + shared SETUP_STEPS
+│       ├── connections/             # Bank connections dialog, root PlaidAutoSync + Plaid Link button
 │       └── ...
 ├── features/                        # Reusable domain features, independent of route ownership
 │   ├── expenses/                     # Expense/transaction documents, types, hooks, and UI
 │   ├── income/                       # Income documents, types, hooks, and UI
 │   ├── categories/                   # Category documents, types, hooks, and UI
 │   ├── budget/                       # Budget operations, hooks, types, and context
-│   ├── recurring/                    # Recurring operations, hooks, and UI
+│   ├── recurring/                    # Recurring expense operations, hooks, validation, and UI
 │   ├── goals/                        # Goal operations, API hook, types, and domain logic
 │   ├── assets/                       # Asset/liability operations
 │   ├── connections/                  # Plaid operations and hooks
@@ -141,6 +141,7 @@ breeze.web/                          # Next.js 16 web app
 │   └── taxes/                        # Tax operations, hooks, logic, and UI
 ├── lib/
 │   ├── calc/                         # Pure domain math (income, payroll taxes) — no React
+│   ├── dates.ts                      # Shared calendar date helpers
 │   ├── gql/                          # GraphQL Codegen output — do not edit manually
 │   ├── providers/                    # Context providers (CurrentUserProvider)
 │   ├── hooks/                        # Shared hooks (useAutoSave, useTabParam)

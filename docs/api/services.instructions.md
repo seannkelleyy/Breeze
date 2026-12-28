@@ -90,7 +90,7 @@ func (s *ExpenseService) Create(ctx context.Context, input *CreateExpenseInput) 
 
 Mutations that always require transactions:
 - `CreateExpense` — expense + splits
-- `CreateBudget` — budget + generate recurring income/expense rows
+- `createBudget` (`BudgetMonthService.CreateOrUpdate`) — budget row + regenerated recurring income/expense categories (+ optional payroll incomes)
 - `PlaidSync` — multiple transaction upserts
 - `CreateNetWorthSnapshot` — reads many tables, writes one
 
@@ -219,36 +219,38 @@ Never use `slog.Default()` or `fmt.Println` in service code.
 
 ## Recurring Budget Generation
 
-When creating a new budget month, query active recurring templates and generate concrete rows in the same transaction:
+The `createBudget` mutation maps to `BudgetMonthService.CreateOrUpdate`. It upserts the budget month and materializes generated rows in one transaction:
+
+- `replaceGeneratedIncomes` soft-deletes prior `RECURRING_TEMPLATE` income rows for the budget, loads the user's `recurring_income` templates with `ListRecurringIncomeByUserID`, and expands each template into dated `income` rows for the month.
+- `replaceGeneratedExpenseCategories` soft-deletes prior generated categories/expenses, loads `recurring_expenses`, and creates one category per active template using its monthly-normalized allocation.
+- When provided, `PayrollIncomes` replaces the month's `PEOPLE_PAYROLL` income rows.
+- `recalculateBudgetTotals` rewrites `monthly_income` and `monthly_expenses` from the rows that now exist.
+
+Rebuilding generated rows makes the operation idempotent. The transaction is owned by `BudgetMonthService.inTx`:
 
 ```go
-func (s *BudgetService) CreateBudget(ctx context.Context, userID uuid.UUID, month time.Time) (*db.Budget, error) {
-    tx, err := s.pool.Begin(ctx)
-    // ...
-    qtx := s.db.WithTx(tx)
-
-    budget, err := qtx.CreateBudget(ctx, ...)
-
-    // Find active recurring income templates
-    recurringIncome, err := qtx.ListActiveRecurringIncome(ctx, db.ListActiveRecurringIncomeParams{
-        UserID: userID,
-        Month:  pgtype.Date{Time: month, Valid: true},
+func (s *BudgetMonthService) CreateOrUpdate(ctx context.Context, input *BudgetMonthInput) (*Budget, error) {
+    var budget *Budget
+    err := s.inTx(ctx, func(q *sqlc.Queries) error {
+        var err error
+        budget, err = materializeBudgetMonth(ctx, budgetMonthDeps{
+            budgets:           NewBudgetService(q),
+            incomes:           NewIncomeService(q),
+            categories:        NewExpenseCategoryService(q),
+            recurringIncomes:  NewRecurringIncomeService(q),
+            recurringExpenses: NewRecurringExpenseService(q),
+            cleanup:           q,
+        }, input)
+        return err
     })
-    for _, r := range recurringIncome {
-        _, err = qtx.CreateIncome(ctx, db.CreateIncomeParams{
-            UserID:            userID,
-            PersonID:          r.PersonID,
-            BudgetID:          budget.ID,
-            Amount:            r.Amount,
-            Description:       r.Description,
-            Date:              pgtype.Date{Time: month, Valid: true},
-            RecurringSourceID: uuid.NullUUID{UUID: r.ID, Valid: true},
-        })
+    if err != nil {
+        return nil, err
     }
-    // repeat for recurring expenses
-    return &budget, tx.Commit(ctx)
+    return budget, nil
 }
 ```
+
+`recurring_income` templates are read-only through `RecurringIncomeService.ListByUserID` (no GraphQL CRUD); recurring expenses are managed from `/expenses`.
 
 ## Plaid Access Token Encryption
 

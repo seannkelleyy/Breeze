@@ -65,11 +65,12 @@ Keep conversion at boundaries:
 - UI calculations: number as needed
 - Persisted outbound payloads: string money
 
-## Recurring Template Behavior
+## Recurring Expense Behavior
 
-1. Add request/mutation in `hooks/recurring/recurringTemplateServices.ts`.
-2. Trigger from `components/recurring/RecurringTemplatesDialog.tsx` or related sections.
-3. Refetch budget/income/category data after success.
+1. Requests and mutations live in `features/recurring/hooks/recurringTemplateServices.ts` (operations in `features/recurring/recurring.operations.ts`).
+2. Validate form input with `validateRecurringExpenseTemplate` from `features/recurring/lib/validation.ts`, mirrored by API service validation.
+3. UI lives under `features/recurring/components/`; next-occurrence display uses `features/recurring/lib/nextOccurrence.ts`.
+4. Refetch budget/income/category data after success.
 
 ## Validation Checklist
 

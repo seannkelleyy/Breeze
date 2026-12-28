@@ -90,7 +90,7 @@ The build order above is **complete**. Verified end-to-end (DB tables + GraphQL 
 | 2 | Budget | Done — categories, expenses with splits, incomes, recurring templates that regenerate months |
 | 3 | Account projections | Done — growth model, IRS limits with maxed-out detection, Coast FIRE |
 | 4 | Retirement scenarios | Partial — FI number, FIRE progress, what-if knobs done; no side-by-side scenario comparison |
-| 5 | Plaid integration | Done — link, connection sync, transactions with category assignment; sync is mutation-triggered, no scheduled job |
+| 5 | Plaid integration | Done — link, connection sync, transactions with category assignment; manual per-connection sync, once-per-session app-root auto-sync, and hourly River sync-all |
 | 6 | Tax planning | Partial — estimate with effective/marginal rates done; form checklist and refund/withholding reconciliation absent |
 | 7 | Roth + HSA ladders | Mostly done — ladder calculator, bracket-filling suggestions, HSA receipts/reimbursements, drawdown ordering; SEPP (Rule 72t) absent |
 
@@ -104,6 +104,6 @@ All routes are reachable from the nav (`navConfig.ts` is the source of truth); `
 3. Side-by-side what-if scenario comparison (retire age, SWR) — `FinancialMathScenario` type exists but unused
 4. SEPP / Rule 72(t) — no code anywhere
 5. Auto net-worth snapshots (currently manual only; could capture on Plaid sync)
-6. Scheduled Plaid sync job (currently manual + once-per-session page-load auto-sync)
+6. Plaid webhook-driven sync (currently manual + once-per-session app-root auto-sync + hourly River sync-all)
 7. Crossover point (year investment returns exceed earned income) — zero code
 8. Minor: multi-split expense editing (UI edits first split only), household-level "who isn't maxing" roll-up

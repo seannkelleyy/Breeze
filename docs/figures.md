@@ -39,7 +39,7 @@ instead of reusing the first.
 | − Roth savings · post-tax withholdings | Income Waterfall | Σ roth contributions + post-tax withholdings ✅ |
 | Take-home | Income Waterfall | `gross − taxes − savings − post-tax withholdings` ✅ |
 | − Debt principal paydown | Income Waterfall | Σ `getLiabilityPrincipalMonthly` (principal only) ✅ but ⚠️ I-5 |
-| Free after expenses | Income Waterfall | `takeHome − snapshot.monthlyExpenses` (Σ recurring templates) ✅ |
+| Free after recurring expenses | Income Waterfall | `takeHome − snapshot.monthlyExpenses` (Σ recurring templates) ✅ |
 | Savings rate (of gross income) | Income Waterfall | `(totalPlannedMonthlyInvestment × 12) ÷ snapshot.grossIncome`, capped at 100 🐛 I-5, ⚠️ I-7 |
 | Net Worth / Assets / Liabilities | Current Snapshot | equity-based for combined assets ⚠️ I-8 |
 | Progress to target | Current Snapshot | `totalStartingBalance ÷ projectedNetWorthAtTargetAge` ✅ |
